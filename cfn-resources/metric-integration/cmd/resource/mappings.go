@@ -95,12 +95,19 @@ func toOauthRequest(oauth *Oauth) *admin.OAuthConfigRequest {
 	return req
 }
 
-// UpdateMetricIntegrationModel copies the response into the model, leaving the write-only
-// secrets alone: the response carries headersRedacted and never the client secret.
+// UpdateMetricIntegrationModel rebuilds the response-derived fields from the response. The
+// write-only properties are never in the response, so they do not survive it.
 func UpdateMetricIntegrationModel(model *Model, resp *admin.MetricIntegrationResponse) {
 	if resp == nil {
 		return
 	}
+	// The model can arrive populated from a previous call, so the fields the response can carry
+	// are reset first; otherwise a field Atlas no longer returns keeps its old value and hides
+	// the drift. Headers is never in the response and is cleared before the model is returned.
+	model.MetricSelection = nil
+	model.HeadersRedacted = nil
+	model.Oauth = nil
+
 	model.MetricIntegrationId = &resp.MetricIntegrationId
 	model.IntegrationType = &resp.IntegrationType
 	model.ProviderType = &resp.ProviderType

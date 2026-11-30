@@ -210,7 +210,10 @@ func TestUpdateMetricIntegrationModelPreservesHeaderValue(t *testing.T) {
 	assert.Equal(t, aws.String(projectID), model.ProjectId)
 }
 
-func TestUpdateMetricIntegrationModelKeepsClientSecret(t *testing.T) {
+// The write-only secret is not in the response, so it does not survive the mapping. Nothing
+// depends on it: the update request is built from the model before this runs, and clearWriteOnly
+// drops it again before the model is returned.
+func TestUpdateMetricIntegrationModelDropsClientSecret(t *testing.T) {
 	model := oauthModel("CLIENT_SECRET")
 	model.Oauth.ClientSecret = aws.String(clientSecretValue)
 	resp := &admin.MetricIntegrationResponse{
@@ -224,10 +227,10 @@ func TestUpdateMetricIntegrationModelKeepsClientSecret(t *testing.T) {
 
 	resource.UpdateMetricIntegrationModel(&model, resp)
 
-	require.NotNil(t, model.Oauth.ClientSecret)
-	assert.Equal(t, clientSecretValue, aws.ToString(model.Oauth.ClientSecret))
+	require.NotNil(t, model.Oauth)
 	assert.Equal(t, oauthClientID, aws.ToString(model.Oauth.ClientId))
 	assert.Equal(t, tokenEndpoint, aws.ToString(model.Oauth.TokenEndpoint))
+	assert.Nil(t, model.Oauth.ClientSecret)
 }
 
 func TestUpdateMetricIntegrationModelMapsSigningKeyInfo(t *testing.T) {
@@ -265,6 +268,43 @@ func TestUpdateMetricIntegrationModelLeavesHeadersWhenResponseHasNone(t *testing
 	assert.Nil(t, model.HeadersRedacted)
 	require.Len(t, model.Headers, 1)
 	assert.Equal(t, headerValue, aws.ToString(model.Headers[0].Value))
+}
+
+// A field the response omits must not keep the value from a previous call, or a change made
+// in Atlas would be invisible.
+func TestUpdateMetricIntegrationModelClearsFieldsTheResponseOmits(t *testing.T) {
+	model := oauthModel("CLIENT_SECRET")
+	model.MetricSelection = []string{"MONGODB_METRICS"}
+	model.HeadersRedacted = []resource.RedactedHeader{{Name: aws.String(headerName)}}
+	model.Oauth.Scopes = []string{"metrics.write"}
+	model.Oauth.TokenRequestParams = map[string]string{"resource": "TEST:URI:OTel"}
+	model.Oauth.SigningKeyInfo = &resource.SigningKeyInfo{Algorithm: aws.String("RS256")}
+	resp := &admin.MetricIntegrationResponse{
+		IntegrationType: "OTEL",
+		Oauth: &admin.OAuthConfigResponse{
+			ClientAuthMethod: "CLIENT_SECRET",
+			ClientId:         oauthClientID,
+			TokenEndpoint:    tokenEndpoint,
+		},
+	}
+
+	resource.UpdateMetricIntegrationModel(&model, resp)
+
+	assert.Empty(t, model.MetricSelection)
+	assert.Nil(t, model.HeadersRedacted)
+	assert.Empty(t, model.Oauth.Scopes)
+	assert.Empty(t, model.Oauth.TokenRequestParams)
+	assert.Nil(t, model.Oauth.SigningKeyInfo)
+}
+
+func TestUpdateMetricIntegrationModelClearsOauthWhenResponseHasNone(t *testing.T) {
+	model := oauthModel("CLIENT_SECRET")
+	model.Oauth.ClientSecret = aws.String(clientSecretValue)
+	resp := &admin.MetricIntegrationResponse{IntegrationType: "OTEL", AuthType: "HEADER"}
+
+	resource.UpdateMetricIntegrationModel(&model, resp)
+
+	assert.Nil(t, model.Oauth)
 }
 
 func TestNewMetricIntegrationCreateRequestNilModel(t *testing.T) {

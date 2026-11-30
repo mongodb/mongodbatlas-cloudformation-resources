@@ -35,16 +35,15 @@ const (
 	clientAuthMethodPrivateKeyJWT = "PRIVATE_KEY_JWT"
 )
 
-// validateAuthConfig enforces the pairing the API requires: HEADER needs headers, OAUTH2
-// needs the oauth object, CLIENT_SECRET needs a secret, and PRIVATE_KEY_JWT must not carry
-// one. On update the secret is optional, because omitting it keeps the stored value.
+// validateAuthConfig enforces the auth pairing the API requires. Headers and the client
+// secret are required on create only; omitting one on update keeps the stored value.
 func validateAuthConfig(model *Model, isCreate bool) *handler.ProgressEvent {
 	if model == nil {
 		return failedEvent("Model is nil", types.HandlerErrorCodeInvalidRequest)
 	}
 	switch util.SafeString(model.AuthType) {
 	case authTypeHeader:
-		if len(model.Headers) == 0 {
+		if isCreate && len(model.Headers) == 0 {
 			return failedEvent("Headers must be set when AuthType is HEADER", types.HandlerErrorCodeInvalidRequest)
 		}
 	case authTypeOauth2:

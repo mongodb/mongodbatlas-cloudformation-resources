@@ -93,8 +93,16 @@ func HandleDelete(client *util.MongoDBClient, model *Model) handler.ProgressEven
 }
 
 func HandleList(client *util.MongoDBClient, model *Model) handler.ProgressEvent {
+	params := &admin.ListGroupMetricIntegrationsApiParams{GroupId: *model.ProjectId}
+	// Both filters are optional, so send them only when the caller set them.
+	if util.IsStringPresent(model.IntegrationType) {
+		params.IntegrationType = model.IntegrationType
+	}
+	if util.IsStringPresent(model.ProviderType) {
+		params.ProviderType = model.ProviderType
+	}
 	resp, httpResp, err := client.AtlasSDK.MetricIntegrationsAPI.
-		ListGroupMetricIntegrationsWithParams(context.Background(), &admin.ListGroupMetricIntegrationsApiParams{GroupId: *model.ProjectId}).
+		ListGroupMetricIntegrationsWithParams(context.Background(), params).
 		Execute()
 	if err != nil {
 		return handleError(httpResp, err, "Error listing metric integrations")

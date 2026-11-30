@@ -17,6 +17,7 @@ package resource_test
 import (
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -234,4 +235,36 @@ func TestHandleListReturnsEveryIntegration(t *testing.T) {
 	assert.Equal(t, metricIntegrationID, aws.ToString(listed.MetricIntegrationId))
 	assert.Equal(t, aws.String(projectID), listed.ProjectId)
 	assert.Equal(t, aws.String("default"), listed.Profile)
+}
+
+func TestHandleListPassesSetFilters(t *testing.T) {
+	var query url.Values
+	client := metricIntegrationClient(t, func(req *http.Request) (*http.Response, error) {
+		query = req.URL.Query()
+		return atlasResponse(http.StatusOK, `{"results":[],"totalCount":0}`), nil
+	})
+	model := headerModel()
+
+	event := resource.HandleList(client, &model)
+
+	require.Equal(t, handler.Success, event.OperationStatus)
+	assert.Equal(t, "OTEL", query.Get("integrationType"))
+	assert.Equal(t, "CUSTOM", query.Get("providerType"))
+}
+
+func TestHandleListOmitsUnsetFilters(t *testing.T) {
+	var query url.Values
+	client := metricIntegrationClient(t, func(req *http.Request) (*http.Response, error) {
+		query = req.URL.Query()
+		return atlasResponse(http.StatusOK, `{"results":[],"totalCount":0}`), nil
+	})
+	model := headerModel()
+	model.IntegrationType = nil
+	model.ProviderType = nil
+
+	event := resource.HandleList(client, &model)
+
+	require.Equal(t, handler.Success, event.OperationStatus)
+	assert.Empty(t, query.Get("integrationType"))
+	assert.Empty(t, query.Get("providerType"))
 }

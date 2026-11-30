@@ -1,0 +1,19 @@
+{
+  "Profile": "default",
+  "ProjectId": "$ProjectId",
+  "IntegrationType": "OTEL",
+  "ProviderType": "CUSTOM",
+  "AuthType": "HEADER",
+  "Endpoint": "$Endpoint",
+  "AggregationTemporality": "CUMULATIVE",
+  "MetricSelection": [
+    "MONGODB_METRICS",
+    "HARDWARE_METRICS"
+  ],
+  "Headers": [
+    {
+      "Name": "dd-api-key",
+      "Value": "$ApiKey"
+    }
+  ]
+}

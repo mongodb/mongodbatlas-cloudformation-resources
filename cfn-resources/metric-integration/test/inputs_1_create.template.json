@@ -1,0 +1,18 @@
+{
+  "Profile": "default",
+  "ProjectId": "$ProjectId",
+  "IntegrationType": "OTEL",
+  "ProviderType": "CUSTOM",
+  "AuthType": "HEADER",
+  "Endpoint": "$Endpoint",
+  "AggregationTemporality": "DELTA",
+  "MetricSelection": [
+    "ATLAS_STREAM_PROCESSING"
+  ],
+  "Headers": [
+    {
+      "Name": "dd-api-key",
+      "Value": "$ApiKey"
+    }
+  ]
+}

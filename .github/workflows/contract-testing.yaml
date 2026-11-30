@@ -633,12 +633,13 @@ jobs:
           MONGODB_ATLAS_METRIC_INTEGRATION_API_KEY: ${{ secrets.MONGODB_ATLAS_METRIC_INTEGRATION_API_KEY }}
         run: |
           pushd cfn-resources/metric-integration
+          # Run the cleanup on the way out, so a failed contract test does not leave the project behind.
+          trap 'make delete-test-resources || true' EXIT
           make create-test-resources
 
           cat inputs/*
 
           make run-contract-testing
-          make delete-test-resources
 
   mongodb-employee-access-grant:
     needs: change-detection

@@ -22,9 +22,6 @@ import (
 
 // NewMetricIntegrationCreateRequest leaves the auth pairing to Atlas, whose 400 maps to InvalidRequest.
 func NewMetricIntegrationCreateRequest(model *Model) *admin.MetricIntegrationRequest {
-	if model == nil {
-		return nil
-	}
 	req := &admin.MetricIntegrationRequest{
 		AggregationTemporality: util.SafeString(model.AggregationTemporality),
 		AuthType:               util.SafeString(model.AuthType),
@@ -43,9 +40,6 @@ func NewMetricIntegrationCreateRequest(model *Model) *admin.MetricIntegrationReq
 }
 
 func NewMetricIntegrationUpdateRequest(model *Model) *admin.MetricIntegrationUpdateRequest {
-	if model == nil {
-		return nil
-	}
 	req := &admin.MetricIntegrationUpdateRequest{
 		AggregationTemporality: util.SafeString(model.AggregationTemporality),
 		AuthType:               util.SafeString(model.AuthType),
@@ -98,13 +92,9 @@ func toOauthRequest(oauth *Oauth) *admin.OAuthConfigRequest {
 // UpdateMetricIntegrationModel rebuilds the response-derived fields from the response. The
 // write-only properties are never in the response, so they do not survive it.
 func UpdateMetricIntegrationModel(model *Model, resp *admin.MetricIntegrationResponse) {
-	if resp == nil {
-		return
-	}
 	// The model can arrive populated from a previous call, so the fields the response can carry
 	// are reset first; otherwise a field Atlas no longer returns keeps its old value and hides
 	// the drift. Headers is never in the response and is cleared before the model is returned.
-	model.MetricSelection = nil
 	model.HeadersRedacted = nil
 	model.Oauth = nil
 
@@ -114,9 +104,7 @@ func UpdateMetricIntegrationModel(model *Model, resp *admin.MetricIntegrationRes
 	model.AuthType = &resp.AuthType
 	model.Endpoint = &resp.Endpoint
 	model.AggregationTemporality = &resp.AggregationTemporality
-	if resp.MetricSelection != nil {
-		model.MetricSelection = resp.MetricSelection
-	}
+	model.MetricSelection = resp.MetricSelection
 	if resp.HeadersRedacted != nil {
 		redacted := make([]RedactedHeader, len(*resp.HeadersRedacted))
 		for i := range *resp.HeadersRedacted {

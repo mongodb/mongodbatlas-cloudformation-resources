@@ -306,8 +306,3 @@ func TestUpdateMetricIntegrationModelClearsOauthWhenResponseHasNone(t *testing.T
 
 	assert.Nil(t, model.Oauth)
 }
-
-func TestNewMetricIntegrationCreateRequestNilModel(t *testing.T) {
-	assert.Nil(t, resource.NewMetricIntegrationCreateRequest(nil))
-	assert.Nil(t, resource.NewMetricIntegrationUpdateRequest(nil))
-}

@@ -42,7 +42,7 @@ func Create(req handler.Request, prevModel *Model, model *Model) (handler.Progre
 	if setupErr != nil {
 		return *setupErr, nil
 	}
-	return HandleCreate(&req, client, model), nil
+	return HandleCreate(client, model), nil
 }
 
 // Read handles the Read event from the Cloudformation service.
@@ -51,7 +51,7 @@ func Read(req handler.Request, prevModel *Model, model *Model) (handler.Progress
 	if setupErr != nil {
 		return *setupErr, nil
 	}
-	return HandleRead(&req, client, model), nil
+	return HandleRead(client, model), nil
 }
 
 // Update handles the Update event from the Cloudformation service.
@@ -60,7 +60,7 @@ func Update(req handler.Request, prevModel *Model, model *Model) (handler.Progre
 	if setupErr != nil {
 		return *setupErr, nil
 	}
-	return HandleUpdate(&req, client, model), nil
+	return HandleUpdate(client, model), nil
 }
 
 // Delete handles the Delete event from the Cloudformation service.
@@ -69,7 +69,7 @@ func Delete(req handler.Request, prevModel *Model, model *Model) (handler.Progre
 	if setupErr != nil {
 		return *setupErr, nil
 	}
-	return HandleDelete(&req, client, model), nil
+	return HandleDelete(client, model), nil
 }
 
 // List handles the List event from the Cloudformation service.
@@ -78,7 +78,7 @@ func List(req handler.Request, prevModel *Model, model *Model) (handler.Progress
 	if setupErr != nil {
 		return *setupErr, nil
 	}
-	return HandleList(&req, client, model), nil
+	return HandleList(client, model), nil
 }
 
 func setupRequest(req handler.Request, model *Model, requiredFields []string) (*util.MongoDBClient, *handler.ProgressEvent) {

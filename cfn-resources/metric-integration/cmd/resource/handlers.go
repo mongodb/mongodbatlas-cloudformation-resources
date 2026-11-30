@@ -68,7 +68,7 @@ func validateAuthConfig(model *Model, isCreate bool) *handler.ProgressEvent {
 	return nil
 }
 
-func HandleCreate(req *handler.Request, client *util.MongoDBClient, model *Model) handler.ProgressEvent {
+func HandleCreate(client *util.MongoDBClient, model *Model) handler.ProgressEvent {
 	if pe := validateAuthConfig(model, true); pe != nil {
 		return *pe
 	}
@@ -89,7 +89,7 @@ func HandleCreate(req *handler.Request, client *util.MongoDBClient, model *Model
 	}
 }
 
-func HandleRead(req *handler.Request, client *util.MongoDBClient, model *Model) handler.ProgressEvent {
+func HandleRead(client *util.MongoDBClient, model *Model) handler.ProgressEvent {
 	resp, httpResp, err := client.AtlasSDK.MetricIntegrationsAPI.
 		GetGroupMetricIntegration(context.Background(), *model.ProjectId, *model.MetricIntegrationId).
 		Execute()
@@ -104,7 +104,7 @@ func HandleRead(req *handler.Request, client *util.MongoDBClient, model *Model) 
 	}
 }
 
-func HandleUpdate(req *handler.Request, client *util.MongoDBClient, model *Model) handler.ProgressEvent {
+func HandleUpdate(client *util.MongoDBClient, model *Model) handler.ProgressEvent {
 	if pe := validateAuthConfig(model, false); pe != nil {
 		return *pe
 	}
@@ -122,7 +122,7 @@ func HandleUpdate(req *handler.Request, client *util.MongoDBClient, model *Model
 	}
 }
 
-func HandleDelete(req *handler.Request, client *util.MongoDBClient, model *Model) handler.ProgressEvent {
+func HandleDelete(client *util.MongoDBClient, model *Model) handler.ProgressEvent {
 	httpResp, err := client.AtlasSDK.MetricIntegrationsAPI.
 		DeleteGroupMetricIntegration(context.Background(), *model.ProjectId, *model.MetricIntegrationId).
 		Execute()
@@ -135,7 +135,7 @@ func HandleDelete(req *handler.Request, client *util.MongoDBClient, model *Model
 	}
 }
 
-func HandleList(req *handler.Request, client *util.MongoDBClient, model *Model) handler.ProgressEvent {
+func HandleList(client *util.MongoDBClient, model *Model) handler.ProgressEvent {
 	resp, httpResp, err := client.AtlasSDK.MetricIntegrationsAPI.
 		ListGroupMetricIntegrationsWithParams(context.Background(), &admin.ListGroupMetricIntegrationsApiParams{GroupId: *model.ProjectId}).
 		Execute()

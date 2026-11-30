@@ -55,7 +55,7 @@ func NewMetricIntegrationUpdateRequest(model *Model) *admin.MetricIntegrationUpd
 		MetricSelection:        model.MetricSelection,
 	}
 	// Headers go out only when the model carries some, since Atlas rejects an update without them.
-	if model.Headers != nil {
+	if len(model.Headers) > 0 {
 		req.Headers = toHeaders(model.Headers)
 	}
 	if model.Oauth != nil {

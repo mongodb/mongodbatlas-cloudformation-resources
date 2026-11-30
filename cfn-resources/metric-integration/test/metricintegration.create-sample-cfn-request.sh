@@ -13,8 +13,8 @@ function usage {
 	echo "This creates a HEADER metric integration, you can edit the test/ inputs if needed."
 }
 
-if [ "$#" -ne 2 ]; then usage; fi
-if [[ "$*" == help ]]; then usage; fi
+if [ "$#" -ne 2 ]; then usage; exit 1; fi
+if [[ "$*" == help ]]; then usage; exit 0; fi
 
 projectID="${1}"
 apiKey="${2}"

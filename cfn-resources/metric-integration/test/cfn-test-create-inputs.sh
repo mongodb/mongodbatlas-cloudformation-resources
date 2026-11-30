@@ -18,8 +18,8 @@ function usage {
 	echo "Creates a project and generates the metric integration inputs for contract testing"
 }
 
-if [ "$#" -ne 1 ]; then usage; fi
-if [[ "$*" == help ]]; then usage; fi
+if [ "$#" -ne 1 ]; then usage; exit 1; fi
+if [[ "$*" == help ]]; then usage; exit 0; fi
 
 rm -rf inputs
 mkdir inputs
@@ -51,9 +51,8 @@ fi
 # Kept so cleanup can still find the project if rendering fails part way through.
 printf '%s\n' "$projectId" >inputs/project-id.txt
 
-# The HEADER templates take the endpoint and the header value. The guards are load
-# bearing: jq's update assignment creates a missing path, and the update template
-# deliberately carries no Headers so the suite exercises the omit-keeps-stored path.
+# The HEADER templates take the endpoint and the header value. The guards matter because
+# jq's update assignment creates a missing path, which would inject a nameless header.
 # The OAUTH2 templates carry their own unreachable endpoints and only take the project.
 renderHeader() {
 	local template="$1"

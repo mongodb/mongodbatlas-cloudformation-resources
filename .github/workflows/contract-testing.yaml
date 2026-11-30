@@ -630,7 +630,7 @@ jobs:
           MONGODB_ATLAS_OPS_MANAGER_URL: ${{ vars.MONGODB_ATLAS_BASE_URL }}
           MONGODB_ATLAS_PROFILE: cfn-cloud-dev-github-action
           MONGODB_ATLAS_METRIC_INTEGRATION_ENDPOINT: ${{ vars.MONGODB_ATLAS_METRIC_INTEGRATION_ENDPOINT }}
-          MONGODB_ATLAS_METRIC_INTEGRATION_API_KEY: ${{ vars.MONGODB_ATLAS_METRIC_INTEGRATION_API_KEY }}
+          MONGODB_ATLAS_METRIC_INTEGRATION_API_KEY: ${{ secrets.MONGODB_ATLAS_METRIC_INTEGRATION_API_KEY }}
         run: |
           pushd cfn-resources/metric-integration
           make create-test-resources

@@ -100,7 +100,25 @@ func TestHandleCreateSendsHeaderValueAndStoresRedacted(t *testing.T) {
 	assert.Equal(t, metricIntegrationID, aws.ToString(created.MetricIntegrationId))
 	require.Len(t, created.HeadersRedacted, 1)
 	assert.Equal(t, redactedHeaderValue, aws.ToString(created.HeadersRedacted[0].Value))
+	assert.Nil(t, created.Headers, "write-only headers must not be returned")
 	assert.Equal(t, []string{"POST " + integrationPath}, calls)
+}
+
+func TestHandleCreateDoesNotReturnClientSecret(t *testing.T) {
+	client := metricIntegrationClient(t, func(req *http.Request) (*http.Response, error) {
+		assert.Contains(t, requestBody(t, req), `"clientSecret":"`+clientSecretValue+`"`)
+		return atlasResponse(http.StatusCreated, oauthIntegrationResponseJSON()), nil
+	})
+	model := oauthModel("CLIENT_SECRET")
+	model.Oauth.ClientSecret = aws.String(clientSecretValue)
+
+	event := resource.HandleCreate(client, &model)
+
+	require.Equal(t, handler.Success, event.OperationStatus)
+	created, ok := event.ResourceModel.(*resource.Model)
+	require.True(t, ok)
+	require.NotNil(t, created.Oauth)
+	assert.Nil(t, created.Oauth.ClientSecret, "write-only client secret must not be returned")
 }
 
 func TestHandleCreateFailsWhenAtlasReturnsNoId(t *testing.T) {
@@ -115,74 +133,15 @@ func TestHandleCreateFailsWhenAtlasReturnsNoId(t *testing.T) {
 	assert.Equal(t, string(types.HandlerErrorCodeInternalFailure), event.HandlerErrorCode)
 }
 
-func TestHandleCreateRejectsHeaderAuthWithoutHeaders(t *testing.T) {
-	var calls int
-	client := metricIntegrationClient(t, func(_ *http.Request) (*http.Response, error) {
-		calls++
-		return atlasResponse(http.StatusCreated, integrationResponseJSON()), nil
-	})
-	model := headerModel()
-	model.Headers = nil
-
-	event := resource.HandleCreate(client, &model)
-
-	assert.Equal(t, handler.Failed, event.OperationStatus)
-	assert.Equal(t, string(types.HandlerErrorCodeInvalidRequest), event.HandlerErrorCode)
-	assert.Zero(t, calls, "validation must reject before calling Atlas")
-}
-
-func TestHandleCreateRejectsOauth2WithoutOauthConfig(t *testing.T) {
-	client := metricIntegrationClient(t, func(_ *http.Request) (*http.Response, error) {
-		t.Fatal("no request expected")
-		return nil, nil
-	})
-	model := headerModel()
-	model.AuthType = aws.String("OAUTH2")
-
-	event := resource.HandleCreate(client, &model)
-
-	assert.Equal(t, handler.Failed, event.OperationStatus)
-	assert.Equal(t, string(types.HandlerErrorCodeInvalidRequest), event.HandlerErrorCode)
-}
-
-func TestHandleCreateRejectsClientSecretMethodWithoutSecret(t *testing.T) {
-	client := metricIntegrationClient(t, func(_ *http.Request) (*http.Response, error) {
-		t.Fatal("no request expected")
-		return nil, nil
-	})
-	model := oauthModel("CLIENT_SECRET")
-
-	event := resource.HandleCreate(client, &model)
-
-	assert.Equal(t, handler.Failed, event.OperationStatus)
-	assert.Equal(t, string(types.HandlerErrorCodeInvalidRequest), event.HandlerErrorCode)
-}
-
-func TestHandleCreateRejectsPrivateKeyJwtCarryingSecret(t *testing.T) {
-	client := metricIntegrationClient(t, func(_ *http.Request) (*http.Response, error) {
-		t.Fatal("no request expected")
-		return nil, nil
-	})
-	model := oauthModel("PRIVATE_KEY_JWT")
-	model.Oauth.ClientSecret = aws.String(clientSecretValue)
-
-	event := resource.HandleCreate(client, &model)
-
-	assert.Equal(t, handler.Failed, event.OperationStatus)
-	assert.Equal(t, string(types.HandlerErrorCodeInvalidRequest), event.HandlerErrorCode)
-}
-
-// Omitting Headers on update is allowed: Atlas reads the absent field as "keep the stored ones".
-func TestHandleUpdateAllowsOmittedHeaders(t *testing.T) {
+func TestHandleUpdateSendsHeadersAndReturnsNone(t *testing.T) {
 	var calls []string
 	client := metricIntegrationClient(t, func(req *http.Request) (*http.Response, error) {
 		calls = append(calls, req.Method+" "+req.URL.Path)
-		assert.NotContains(t, requestBody(t, req), `"headers"`)
+		assert.Contains(t, requestBody(t, req), `"value":"`+headerValue+`"`)
 		return atlasResponse(http.StatusOK, integrationResponseJSON()), nil
 	})
 	model := headerModel()
 	model.MetricIntegrationId = aws.String(metricIntegrationID)
-	model.Headers = nil
 
 	event := resource.HandleUpdate(client, &model)
 
@@ -190,7 +149,7 @@ func TestHandleUpdateAllowsOmittedHeaders(t *testing.T) {
 	assert.Equal(t, "Update Complete", event.Message)
 	updated, ok := event.ResourceModel.(*resource.Model)
 	require.True(t, ok)
-	assert.Nil(t, updated.Headers)
+	assert.Nil(t, updated.Headers, "write-only headers must not be returned")
 	require.Len(t, updated.HeadersRedacted, 1)
 	assert.Equal(t, []string{"PUT " + integrationPath + "/" + metricIntegrationID}, calls)
 }
@@ -211,7 +170,7 @@ func TestHandleUpdateOmitsAbsentClientSecret(t *testing.T) {
 	assert.Nil(t, updated.Oauth.ClientSecret)
 }
 
-func TestHandleReadKeepsHeaderValueAndAddsRedacted(t *testing.T) {
+func TestHandleReadReturnsRedactedHeadersOnly(t *testing.T) {
 	var calls []string
 	client := metricIntegrationClient(t, func(req *http.Request) (*http.Response, error) {
 		calls = append(calls, req.Method+" "+req.URL.Path)
@@ -225,25 +184,25 @@ func TestHandleReadKeepsHeaderValueAndAddsRedacted(t *testing.T) {
 	require.Equal(t, handler.Success, event.OperationStatus)
 	read, ok := event.ResourceModel.(*resource.Model)
 	require.True(t, ok)
-	require.Len(t, read.Headers, 1)
-	assert.Equal(t, headerValue, aws.ToString(read.Headers[0].Value))
+	assert.Nil(t, read.Headers, "write-only headers must not be returned")
 	require.Len(t, read.HeadersRedacted, 1)
 	assert.Equal(t, redactedHeaderValue, aws.ToString(read.HeadersRedacted[0].Value))
 	assert.Equal(t, []string{"GET " + integrationPath + "/" + metricIntegrationID}, calls)
 }
 
-func TestHandleDeleteTreatsNotFoundAsSuccess(t *testing.T) {
+// The contract requires FAILED with NotFound when the integration was already gone.
+func TestHandleDeleteReportsNotFound(t *testing.T) {
 	client := metricIntegrationClient(t, func(_ *http.Request) (*http.Response, error) {
-		return atlasResponse(http.StatusNotFound, `{"error":404,"detail":"No metric integration with ID `+
-			metricIntegrationID+` exists."}`), nil
+		return atlasResponse(http.StatusNotFound, `{"error":404,"errorCode":"INTEGRATION_NOT_FOUND","detail":"The specified integrationId `+
+			metricIntegrationID+` does not correspond to an integration."}`), nil
 	})
 	model := headerModel()
 	model.MetricIntegrationId = aws.String(metricIntegrationID)
 
 	event := resource.HandleDelete(client, &model)
 
-	assert.Equal(t, handler.Success, event.OperationStatus)
-	assert.Equal(t, "Delete Complete", event.Message)
+	assert.Equal(t, handler.Failed, event.OperationStatus)
+	assert.Equal(t, string(types.HandlerErrorCodeNotFound), event.HandlerErrorCode)
 }
 
 func TestHandleDeleteFailsOnOtherErrors(t *testing.T) {

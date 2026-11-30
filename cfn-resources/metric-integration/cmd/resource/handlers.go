@@ -27,51 +27,7 @@ import (
 	"github.com/mongodb/mongodbatlas-cloudformation-resources/util/progressevent"
 )
 
-const (
-	authTypeHeader = "HEADER"
-	authTypeOauth2 = "OAUTH2"
-
-	clientAuthMethodClientSecret  = "CLIENT_SECRET"
-	clientAuthMethodPrivateKeyJWT = "PRIVATE_KEY_JWT"
-)
-
-// validateAuthConfig enforces the auth pairing the API requires. Headers and the client
-// secret are required on create only; omitting one on update keeps the stored value.
-func validateAuthConfig(model *Model, isCreate bool) *handler.ProgressEvent {
-	if model == nil {
-		return failedEvent("Model is nil", types.HandlerErrorCodeInvalidRequest)
-	}
-	switch util.SafeString(model.AuthType) {
-	case authTypeHeader:
-		if isCreate && len(model.Headers) == 0 {
-			return failedEvent("Headers must be set when AuthType is HEADER", types.HandlerErrorCodeInvalidRequest)
-		}
-	case authTypeOauth2:
-		if model.Oauth == nil {
-			return failedEvent("Oauth must be set when AuthType is OAUTH2", types.HandlerErrorCodeInvalidRequest)
-		}
-		switch util.SafeString(model.Oauth.ClientAuthMethod) {
-		case clientAuthMethodClientSecret:
-			if isCreate && !util.IsStringPresent(model.Oauth.ClientSecret) {
-				return failedEvent("Oauth.ClientSecret must be set when ClientAuthMethod is CLIENT_SECRET", types.HandlerErrorCodeInvalidRequest)
-			}
-		case clientAuthMethodPrivateKeyJWT:
-			if util.IsStringPresent(model.Oauth.ClientSecret) {
-				return failedEvent("Oauth.ClientSecret must not be set when ClientAuthMethod is PRIVATE_KEY_JWT", types.HandlerErrorCodeInvalidRequest)
-			}
-		default:
-			return failedEvent("Oauth.ClientAuthMethod must be CLIENT_SECRET or PRIVATE_KEY_JWT", types.HandlerErrorCodeInvalidRequest)
-		}
-	default:
-		return failedEvent("AuthType must be HEADER or OAUTH2", types.HandlerErrorCodeInvalidRequest)
-	}
-	return nil
-}
-
 func HandleCreate(client *util.MongoDBClient, model *Model) handler.ProgressEvent {
-	if pe := validateAuthConfig(model, true); pe != nil {
-		return *pe
-	}
 	resp, httpResp, err := client.AtlasSDK.MetricIntegrationsAPI.
 		CreateGroupMetricIntegration(context.Background(), *model.ProjectId, NewMetricIntegrationCreateRequest(model)).
 		Execute()
@@ -82,6 +38,7 @@ func HandleCreate(client *util.MongoDBClient, model *Model) handler.ProgressEven
 		return progressevent.GetFailedEventByCode("Metric integration was created but Atlas returned no id", string(types.HandlerErrorCodeInternalFailure))
 	}
 	UpdateMetricIntegrationModel(model, resp)
+	clearWriteOnly(model)
 	return handler.ProgressEvent{
 		OperationStatus: handler.Success,
 		Message:         "Create Complete",
@@ -97,6 +54,7 @@ func HandleRead(client *util.MongoDBClient, model *Model) handler.ProgressEvent 
 		return handleError(httpResp, err, "Error reading metric integration")
 	}
 	UpdateMetricIntegrationModel(model, resp)
+	clearWriteOnly(model)
 	return handler.ProgressEvent{
 		OperationStatus: handler.Success,
 		Message:         "Read Complete",
@@ -105,9 +63,6 @@ func HandleRead(client *util.MongoDBClient, model *Model) handler.ProgressEvent 
 }
 
 func HandleUpdate(client *util.MongoDBClient, model *Model) handler.ProgressEvent {
-	if pe := validateAuthConfig(model, false); pe != nil {
-		return *pe
-	}
 	resp, httpResp, err := client.AtlasSDK.MetricIntegrationsAPI.
 		UpdateGroupMetricIntegration(context.Background(), *model.ProjectId, *model.MetricIntegrationId, NewMetricIntegrationUpdateRequest(model)).
 		Execute()
@@ -115,6 +70,7 @@ func HandleUpdate(client *util.MongoDBClient, model *Model) handler.ProgressEven
 		return handleError(httpResp, err, "Error updating metric integration")
 	}
 	UpdateMetricIntegrationModel(model, resp)
+	clearWriteOnly(model)
 	return handler.ProgressEvent{
 		OperationStatus: handler.Success,
 		Message:         "Update Complete",
@@ -126,7 +82,8 @@ func HandleDelete(client *util.MongoDBClient, model *Model) handler.ProgressEven
 	httpResp, err := client.AtlasSDK.MetricIntegrationsAPI.
 		DeleteGroupMetricIntegration(context.Background(), *model.ProjectId, *model.MetricIntegrationId).
 		Execute()
-	if err != nil && !util.StatusNotFound(httpResp) {
+	if err != nil {
+		// A missing integration is a 404, which the shared mapping reports as NotFound.
 		return handleError(httpResp, err, "Error deleting metric integration")
 	}
 	return handler.ProgressEvent{
@@ -159,11 +116,14 @@ func HandleList(client *util.MongoDBClient, model *Model) handler.ProgressEvent 
 	}
 }
 
-func handleError(response *http.Response, err error, message string) handler.ProgressEvent {
-	return progressevent.GetFailedEventByResponse(fmt.Sprintf("%s: %v", message, err), response)
+// clearWriteOnly drops the write-only properties, which the contract suite rejects in a response.
+func clearWriteOnly(model *Model) {
+	model.Headers = nil
+	if model.Oauth != nil {
+		model.Oauth.ClientSecret = nil
+	}
 }
 
-func failedEvent(message string, code types.HandlerErrorCode) *handler.ProgressEvent {
-	event := progressevent.GetFailedEventByCode(message, string(code))
-	return &event
+func handleError(response *http.Response, err error, message string) handler.ProgressEvent {
+	return progressevent.GetFailedEventByResponse(fmt.Sprintf("%s: %v", message, err), response)
 }

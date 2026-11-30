@@ -20,6 +20,7 @@ import (
 	"github.com/mongodb/mongodbatlas-cloudformation-resources/util"
 )
 
+// NewMetricIntegrationCreateRequest leaves the auth pairing to Atlas, whose 400 maps to InvalidRequest.
 func NewMetricIntegrationCreateRequest(model *Model) *admin.MetricIntegrationRequest {
 	if model == nil {
 		return nil
@@ -53,7 +54,7 @@ func NewMetricIntegrationUpdateRequest(model *Model) *admin.MetricIntegrationUpd
 		ProviderType:           util.SafeString(model.ProviderType),
 		MetricSelection:        model.MetricSelection,
 	}
-	// Omitting Headers leaves the stored ones in place; sending them replaces the set.
+	// Headers go out only when the model carries some, since Atlas rejects an update without them.
 	if model.Headers != nil {
 		req.Headers = toHeaders(model.Headers)
 	}
@@ -75,8 +76,7 @@ func toHeaders(headers []Header) *[]admin.Header {
 }
 
 // toOauthRequest leaves ClientSecret unset when the model carries none, so Atlas keeps the
-// stored secret. Scopes and TokenRequestParams follow the same rule: nil omits the field,
-// while a non-nil empty value clears it.
+// stored secret. A nil Scopes or TokenRequestParams is omitted; an empty one clears it.
 func toOauthRequest(oauth *Oauth) *admin.OAuthConfigRequest {
 	req := &admin.OAuthConfigRequest{
 		ClientAuthMethod: util.SafeString(oauth.ClientAuthMethod),
@@ -95,11 +95,8 @@ func toOauthRequest(oauth *Oauth) *admin.OAuthConfigRequest {
 	return req
 }
 
-// UpdateMetricIntegrationModel copies what Atlas returns into the model. It deliberately
-// leaves the write-only secrets alone: the API returns headersRedacted instead of headers
-// and never returns the client secret, so copying either would clobber what the caller
-// supplied. The redacted copy lands in its own field instead. Profile and ProjectId are not
-// in the response and are left untouched too.
+// UpdateMetricIntegrationModel copies the response into the model, leaving the write-only
+// secrets alone: the response carries headersRedacted and never the client secret.
 func UpdateMetricIntegrationModel(model *Model, resp *admin.MetricIntegrationResponse) {
 	if resp == nil {
 		return

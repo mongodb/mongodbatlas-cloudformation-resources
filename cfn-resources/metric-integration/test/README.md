@@ -65,7 +65,12 @@ cd ${repo_root}/cfn-resources/metric-integration
 echo "Sample request:"
 cat test.request.json
 cfn invoke CREATE test.request.json
-cfn invoke DELETE test.request.json
+
+# CREATE returns a MetricIntegrationId, which DELETE requires and the request file cannot
+# carry because it is read-only. Add it to a copy of the request before invoking DELETE.
+jq --arg id <metric integration id from the CREATE response> \
+  '.desiredResourceState.MetricIntegrationId?|=$id' test.request.json > delete.request.json
+cfn invoke DELETE delete.request.json
 ```
 
 Both CREATE & DELETE tests must pass.

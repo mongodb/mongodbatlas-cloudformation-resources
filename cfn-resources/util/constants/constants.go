@@ -179,6 +179,14 @@ const (
 	PrefixPath    = "PrefixPath"
 	LogTypes      = "LogTypes"
 
+	MetricIntegrationID    = "MetricIntegrationId"
+	MetricIntegrationType  = "IntegrationType"
+	ProviderType           = "ProviderType"
+	AuthType               = "AuthType"
+	Endpoint               = "Endpoint"
+	AggregationTemporality = "AggregationTemporality"
+	MetricSelection        = "MetricSelection"
+
 	SecretExpiresAfterHours = "SecretExpiresAfterHours"
 
 	GrantType      = "GrantType"

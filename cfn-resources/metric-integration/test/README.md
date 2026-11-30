@@ -27,7 +27,7 @@ Please follow the steps in [TESTING.md](../../../TESTING.md).
 - Update that omits `Oauth.ClientSecret` keeps the stored secret.
 - Delete removes the integration, and a delete for one that is already gone reports NotFound rather than succeeding. Creating it again with the same inputs succeeds.
 - List returns the project's integrations.
-- Changing `IntegrationType` is rejected by CloudFormation before the handler runs, because it is declared in `createOnlyProperties`. The `cfn test` contract suite has no create-only case, so check this by updating a deployed stack and confirming the failure.
+- Changing `IntegrationType` is rejected by CloudFormation during property validation, before the handler runs, because the schema allows only `OTEL`. `createOnlyProperties` is the backstop if a second value is ever added, since the change would then force a replacement rather than an in-place update.
 - All input values are strings.
 
 ### Contract tests

@@ -168,6 +168,15 @@ func TestNewMetricIntegrationUpdateRequestOmitsNilCollections(t *testing.T) {
 	assert.Nil(t, req.Oauth.TokenRequestParams)
 }
 
+// An empty non-nil slice is omitted rather than sent, since Atlas rejects an empty header set.
+func TestMetricIntegrationRequestsOmitEmptyHeaders(t *testing.T) {
+	model := headerModel()
+	model.Headers = []resource.Header{}
+
+	assert.Nil(t, resource.NewMetricIntegrationCreateRequest(&model).Headers)
+	assert.Nil(t, resource.NewMetricIntegrationUpdateRequest(&model).Headers)
+}
+
 // The write-only inputs must survive a Read, since the response carries the redacted headers
 // and no client secret at all.
 func TestUpdateMetricIntegrationModelPreservesHeaderValue(t *testing.T) {

@@ -13,7 +13,7 @@ The following components use this resource and are potentially impacted by any c
 - An Atlas project. The contract test script creates one and deletes it afterwards.
 - A reachable HTTPS OTLP endpoint, and a credential for it. Atlas sends a validation metric to the endpoint when the integration is created, so a URL that cannot be reached fails with `Sending validation metric to endpoint ... timed out`. The contract test uses `https://otlp.datadoghq.com/v1/metrics` with a Datadog API key sent as the `dd-api-key` header.
 
-The test input script reads two environment variables and exits with a message when either is unset: `MONGODB_ATLAS_METRIC_INTEGRATION_ENDPOINT`, the OTLP endpoint, and `MONGODB_ATLAS_METRIC_INTEGRATION_API_KEY`, the value sent as the `dd-api-key` header. Both are repository variables in CI. `MONGODB_ATLAS_PROFILE` selects the Atlas CLI profile and defaults to `default`.
+The test input script reads two environment variables and exits with a message when either is unset: `MONGODB_ATLAS_METRIC_INTEGRATION_ENDPOINT`, the OTLP endpoint, and `MONGODB_ATLAS_METRIC_INTEGRATION_API_KEY`, the value sent as the `dd-api-key` header. In CI the endpoint is a repository variable and the API key is a repository secret, so the key is masked in the Actions log. `MONGODB_ATLAS_PROFILE` selects the Atlas CLI profile and defaults to `default`.
 
 ## Manual QA
 

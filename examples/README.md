@@ -147,6 +147,9 @@ The [Cloud Provider Access guide](cloud-provider-access-authorization/README.md)
 Authorization, and the consuming resources. It includes complete Encryption at Rest and S3 log-export examples,
 plus backup export, Data Federation, and AWS Lambda stream-connection wiring and deletion guidance.
 
+The [metric integration examples](metric-integration/README.md) export Atlas metrics to an OpenTelemetry endpoint,
+with header authentication (for example Datadog) or OAuth 2.0, and explain how the two authentication types differ.
+
 For example, the [cluster example](cluster/project-cluster.json) creates a project & cluster in your MongoDB Atlas organization. The template requires the following properties to be configured:
 - OrgId - The name of the MongoDB Atlas Organization created earlier
 - Profile - The name of the profile that contains your API key information

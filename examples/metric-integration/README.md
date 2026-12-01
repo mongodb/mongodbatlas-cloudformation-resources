@@ -99,6 +99,6 @@ aws cloudformation describe-stacks \
   --output text
 ```
 
-The JWKS URL stays the same for the life of the integration. Atlas rotates the key behind it and changes `Oauth.SigningKeyInfo.Kid` when it does, so configure the identity provider to fetch the key set from the URL rather than store a copy of the key. Other templates can also read `Oauth.SigningKeyInfo.Kid`, `Oauth.SigningKeyInfo.Algorithm`, and `Oauth.SigningKeyInfo.CreatedAt` with `!GetAtt`.
+The JWKS URL stays the same for the life of the integration. Atlas rotates the key behind it and changes `Oauth.SigningKeyInfo.Kid` when it does, so configure the identity provider to fetch the key set from the URL rather than store a copy of the key. Other resources and outputs in the same template can also read `Oauth.SigningKeyInfo.Kid`, `Oauth.SigningKeyInfo.Algorithm`, and `Oauth.SigningKeyInfo.CreatedAt` with `!GetAtt`.
 
 On update, `aws cloudformation deploy` reuses the stored `ClientSecret` parameter when it is omitted. To switch an existing stack from `CLIENT_SECRET` to `PRIVATE_KEY_JWT`, also pass `ClientSecret=""`, or the template rule rejects the update. A custom template can omit `Oauth.ClientSecret` on update, and Atlas keeps the stored secret.

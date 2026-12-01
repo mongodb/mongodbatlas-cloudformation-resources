@@ -146,12 +146,12 @@ func TestNewMetricIntegrationUpdateRequestIncludesProvidedSecrets(t *testing.T) 
 	assert.Equal(t, headerValue, (*req.Headers)[0].Value)
 }
 
-func TestNewMetricIntegrationUpdateRequestSendsEmptyCollectionsToClear(t *testing.T) {
+func TestNewMetricIntegrationCreateRequestKeepsExplicitEmptyCollections(t *testing.T) {
 	model := oauthModel("CLIENT_SECRET")
 	model.Oauth.Scopes = []string{}
 	model.Oauth.TokenRequestParams = map[string]string{}
 
-	req := resource.NewMetricIntegrationUpdateRequest(&model)
+	req := resource.NewMetricIntegrationCreateRequest(&model)
 
 	require.NotNil(t, req.Oauth.Scopes)
 	assert.Empty(t, *req.Oauth.Scopes)
@@ -159,10 +159,36 @@ func TestNewMetricIntegrationUpdateRequestSendsEmptyCollectionsToClear(t *testin
 	assert.Empty(t, *req.Oauth.TokenRequestParams)
 }
 
-func TestNewMetricIntegrationUpdateRequestOmitsNilCollections(t *testing.T) {
+func TestNewMetricIntegrationUpdateRequestPassesCollectionsThrough(t *testing.T) {
+	model := oauthModel("CLIENT_SECRET")
+	model.Oauth.Scopes = []string{"metrics.write"}
+	model.Oauth.TokenRequestParams = map[string]string{"resource": "api://metrics"}
+
+	req := resource.NewMetricIntegrationUpdateRequest(&model)
+
+	require.NotNil(t, req.Oauth.Scopes)
+	assert.Equal(t, []string{"metrics.write"}, *req.Oauth.Scopes)
+	require.NotNil(t, req.Oauth.TokenRequestParams)
+	assert.Equal(t, map[string]string{"resource": "api://metrics"}, *req.Oauth.TokenRequestParams)
+}
+
+// Atlas keeps stored collections that an update omits, so removing them from the template must
+// send empty ones.
+func TestNewMetricIntegrationUpdateRequestClearsAbsentCollections(t *testing.T) {
 	model := oauthModel("CLIENT_SECRET")
 
 	req := resource.NewMetricIntegrationUpdateRequest(&model)
+
+	body, err := json.Marshal(req)
+	require.NoError(t, err)
+	assert.Contains(t, string(body), `"scopes":[]`)
+	assert.Contains(t, string(body), `"tokenRequestParams":{}`)
+}
+
+func TestNewMetricIntegrationCreateRequestOmitsNilCollections(t *testing.T) {
+	model := oauthModel("CLIENT_SECRET")
+
+	req := resource.NewMetricIntegrationCreateRequest(&model)
 
 	assert.Nil(t, req.Oauth.Scopes)
 	assert.Nil(t, req.Oauth.TokenRequestParams)

@@ -55,6 +55,14 @@ func NewMetricIntegrationUpdateRequest(model *Model) *admin.MetricIntegrationUpd
 	}
 	if model.Oauth != nil {
 		req.Oauth = toOauthRequest(model.Oauth)
+		// Atlas keeps the stored Scopes and TokenRequestParams when an update omits them, so send
+		// empty ones to clear what the template no longer sets.
+		if req.Oauth.Scopes == nil {
+			req.Oauth.Scopes = &[]string{}
+		}
+		if req.Oauth.TokenRequestParams == nil {
+			req.Oauth.TokenRequestParams = &map[string]string{}
+		}
 	}
 	return req
 }
@@ -71,7 +79,8 @@ func toHeaders(headers []Header) *[]admin.Header {
 }
 
 // toOauthRequest leaves ClientSecret unset when the model carries none, so Atlas keeps the
-// stored secret. A nil Scopes or TokenRequestParams is omitted; an empty one clears it.
+// stored secret. It omits a nil Scopes or TokenRequestParams, and the update request replaces
+// those with empty ones.
 func toOauthRequest(oauth *Oauth) *admin.OAuthConfigRequest {
 	req := &admin.OAuthConfigRequest{
 		ClientAuthMethod: util.SafeString(oauth.ClientAuthMethod),

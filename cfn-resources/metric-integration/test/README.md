@@ -37,7 +37,7 @@ Please follow the steps in [TESTING.md](../../../TESTING.md).
 | Pair | Authentication | Notes |
 |---|---|---|
 | `inputs_1_*` | `HEADER` | Endpoint and key from the environment. The update keeps `Headers`, because Atlas rejects an update that drops them while `AuthType` is `HEADER`. |
-| `inputs_2_*` | `OAUTH2` with `CLIENT_SECRET` | Unreachable RFC 5737 endpoints. The update omits `ClientSecret`, which exercises the omit-keeps-stored path. |
+| `inputs_2_*` | `OAUTH2` with `CLIENT_SECRET` | Unreachable RFC 5737 endpoints. The update omits `ClientSecret`, which exercises the omit-keeps-stored path, and drops `Scopes`, which Atlas clears because the update sends an empty list. |
 | `inputs_3_*` | `OAUTH2` with `PRIVATE_KEY_JWT` | Unreachable RFC 5737 endpoints, plus `TokenRequestParams`. |
 
 The OAUTH2 pairs need no OAuth server. Atlas does not reach the collector or the token endpoint while validating an OAUTH2 integration, which is why those addresses can be the RFC 5737 test ranges that never resolve. This mirrors what the Terraform acceptance tests do.

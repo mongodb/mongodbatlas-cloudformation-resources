@@ -213,7 +213,10 @@
   "readOnlyProperties": [
     "/properties/MetricIntegrationId",
     "/properties/HeadersRedacted",
-    "/properties/Oauth/SigningKeyInfo"
+    "/properties/Oauth/SigningKeyInfo/Algorithm",
+    "/properties/Oauth/SigningKeyInfo/CreatedAt",
+    "/properties/Oauth/SigningKeyInfo/JwksUri",
+    "/properties/Oauth/SigningKeyInfo/Kid"
   ],
   "createOnlyProperties": [
     "/properties/ProjectId",

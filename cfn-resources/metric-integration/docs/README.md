@@ -179,7 +179,19 @@ Unique identifier of the metric integration configuration.
 
 HTTP headers for authentication and configuration. Values are redacted and never returned in plaintext.
 
-#### SigningKeyInfo
+#### Algorithm
 
-Returns the <code>SigningKeyInfo</code> value.
+Returns the <code>Algorithm</code> value.
+
+#### CreatedAt
+
+Returns the <code>CreatedAt</code> value.
+
+#### JwksUri
+
+Returns the <code>JwksUri</code> value.
+
+#### Kid
+
+Returns the <code>Kid</code> value.
 

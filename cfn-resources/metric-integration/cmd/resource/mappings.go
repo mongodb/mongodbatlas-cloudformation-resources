@@ -48,7 +48,8 @@ func NewMetricIntegrationUpdateRequest(model *Model) *admin.MetricIntegrationUpd
 		ProviderType:           util.SafeString(model.ProviderType),
 		MetricSelection:        model.MetricSelection,
 	}
-	// Headers go out only when the model carries some, since Atlas rejects an update without them.
+	// Omit Headers when the model has none, so an OAUTH2 update sends no array; a HEADER update
+	// must include them, since Atlas rejects one that drops them.
 	if len(model.Headers) > 0 {
 		req.Headers = toHeaders(model.Headers)
 	}
@@ -119,9 +120,7 @@ func UpdateMetricIntegrationModel(model *Model, resp *admin.MetricIntegrationRes
 	if resp.Oauth == nil {
 		return
 	}
-	if model.Oauth == nil {
-		model.Oauth = &Oauth{}
-	}
+	model.Oauth = &Oauth{}
 	model.Oauth.ClientAuthMethod = &resp.Oauth.ClientAuthMethod
 	model.Oauth.ClientId = &resp.Oauth.ClientId
 	model.Oauth.TokenEndpoint = &resp.Oauth.TokenEndpoint

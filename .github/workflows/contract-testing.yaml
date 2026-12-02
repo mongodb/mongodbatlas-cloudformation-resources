@@ -36,6 +36,7 @@ jobs:
       federated-settings-org-role-mapping: ${{ steps.filter.outputs.federated-settings-org-role-mapping }}
       flex-cluster: ${{ steps.filter.outputs.flex-cluster }}
       log-integration: ${{ steps.filter.outputs.log-integration }}
+      metric-integration: ${{ steps.filter.outputs.metric-integration }}
       mongodb-employee-access-grant: ${{ steps.filter.outputs.mongodb-employee-access-grant }}
       online-archive: ${{ steps.filter.outputs.online-archive }}
       organization: ${{ steps.filter.outputs.organization }}
@@ -100,6 +101,8 @@ jobs:
               - 'cfn-resources/flex-cluster/**'
             log-integration:
               - 'cfn-resources/log-integration/**'
+            metric-integration:
+              - 'cfn-resources/metric-integration/**'
             mongodb-employee-access-grant:
               - 'cfn-resources/mongodb-employee-access-grant/**'
             online-archive:
@@ -604,6 +607,39 @@ jobs:
 
           make run-contract-testing
           make delete-test-resources
+
+  metric-integration:
+    needs: change-detection
+    if: ${{ needs.change-detection.outputs.metric-integration == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: *contractTimeout
+    steps:
+      - *checkout
+      - *setup-go
+      - *setup-atlas-cli
+      - *setup-sam
+      - *aws-credentials
+      - *setup-python
+      - *install-cfn-cli
+      - name: Run the Contract test
+        shell: bash
+        env:
+          MONGODB_ATLAS_PUBLIC_API_KEY: ${{ secrets.CLOUD_DEV_PUBLIC_KEY }}
+          MONGODB_ATLAS_PRIVATE_API_KEY: ${{ secrets.CLOUD_DEV_PRIVATE_KEY }}
+          MONGODB_ATLAS_ORG_ID: ${{ secrets.CLOUD_DEV_ORG_ID }}
+          MONGODB_ATLAS_OPS_MANAGER_URL: ${{ vars.MONGODB_ATLAS_BASE_URL }}
+          MONGODB_ATLAS_PROFILE: cfn-cloud-dev-github-action
+          MONGODB_ATLAS_METRIC_INTEGRATION_ENDPOINT: ${{ vars.MONGODB_ATLAS_METRIC_INTEGRATION_ENDPOINT }}
+          MONGODB_ATLAS_METRIC_INTEGRATION_API_KEY: ${{ secrets.MONGODB_ATLAS_METRIC_INTEGRATION_API_KEY }}
+        run: |
+          pushd cfn-resources/metric-integration
+          # Run the cleanup on the way out, so a failed contract test does not leave the project behind.
+          trap 'make delete-test-resources || true' EXIT
+          make create-test-resources
+
+          cat inputs/*
+
+          make run-contract-testing
 
   mongodb-employee-access-grant:
     needs: change-detection

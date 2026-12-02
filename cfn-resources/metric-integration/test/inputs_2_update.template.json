@@ -1,0 +1,17 @@
+{
+  "Profile": "default",
+  "ProjectId": "$ProjectId",
+  "IntegrationType": "OTEL",
+  "ProviderType": "CUSTOM",
+  "AuthType": "OAUTH2",
+  "Endpoint": "https://192.0.2.1/v1/metrics",
+  "AggregationTemporality": "CUMULATIVE",
+  "MetricSelection": [
+    "MONGODB_METRICS"
+  ],
+  "Oauth": {
+    "ClientAuthMethod": "CLIENT_SECRET",
+    "ClientId": "atlas-otel-test",
+    "TokenEndpoint": "https://192.0.2.2/oauth2/token"
+  }
+}

@@ -1,0 +1,252 @@
+{
+  "typeName": "MongoDB::Atlas::MetricIntegration",
+  "description": "Configures a push-based OpenTelemetry (OTLP) metrics export integration for MongoDB Atlas. Atlas exports the metric categories you select to your OTLP endpoint, authenticated either with static HTTP headers or with OAuth 2.0. Requires your Project ID.",
+  "sourceUrl": "https://github.com/mongodb/mongodbatlas-cloudformation-resources/tree/master/cfn-resources/metric-integration",
+  "documentationUrl": "https://github.com/mongodb/mongodbatlas-cloudformation-resources/blob/master/cfn-resources/metric-integration/README.md",
+  "tagging": {
+    "taggable": false
+  },
+  "definitions": {
+    "Header": {
+      "type": "object",
+      "description": "One HTTP header that Atlas sends with each metrics export.",
+      "properties": {
+        "Name": {
+          "type": "string",
+          "description": "Header name."
+        },
+        "Value": {
+          "type": "string",
+          "format": "password",
+          "description": "Header value."
+        }
+      },
+      "additionalProperties": false,
+      "required": ["Name", "Value"]
+    },
+    "RedactedHeader": {
+      "type": "object",
+      "description": "One HTTP header that Atlas stores for the integration, with the value redacted.",
+      "properties": {
+        "Name": {
+          "type": "string",
+          "description": "Header name."
+        },
+        "Value": {
+          "type": "string",
+          "description": "Redacted header value."
+        }
+      },
+      "additionalProperties": false
+    },
+    "Oauth": {
+      "type": "object",
+      "description": "OAuth 2.0 client credentials configuration. Required when AuthType is `OAUTH2`. Secrets are never returned.",
+      "properties": {
+        "ClientAuthMethod": {
+          "type": "string",
+          "enum": ["CLIENT_SECRET", "PRIVATE_KEY_JWT"],
+          "description": "How the client authenticates to the token endpoint. `CLIENT_SECRET` sends a shared secret. `PRIVATE_KEY_JWT` signs a client assertion with an Atlas-generated, Atlas-managed key. Register the returned JWKS URL with your identity provider."
+        },
+        "ClientId": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "OAuth 2.0 client identifier registered with the token endpoint."
+        },
+        "ClientSecret": {
+          "type": "string",
+          "format": "password",
+          "description": "Shared client secret. Required when ClientAuthMethod is `CLIENT_SECRET`, and rejected for `PRIVATE_KEY_JWT`. Encrypted at rest and never returned."
+        },
+        "TokenEndpoint": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "OAuth 2.0 token endpoint URL. Must use HTTPS."
+        },
+        "Scopes": {
+          "type": "array",
+          "insertionOrder": false,
+          "uniqueItems": true,
+          "maxItems": 20,
+          "description": "Optional OAuth 2.0 scopes requested on the token, sent as a space delimited `scope` parameter. Applies to both client authentication methods.",
+          "items": {
+            "type": "string",
+            "maxLength": 256
+          }
+        },
+        "TokenRequestParams": {
+          "type": "object",
+          "description": "Optional provider-specific parameters added to the token request, for example a resource indicator. Applies to both client authentication methods.",
+          "patternProperties": {
+            "^.*$": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "SigningKeyInfo": {
+          "$ref": "#/definitions/SigningKeyInfo"
+        }
+      },
+      "additionalProperties": false,
+      "required": ["ClientAuthMethod", "ClientId", "TokenEndpoint"]
+    },
+    "SigningKeyInfo": {
+      "type": "object",
+      "description": "Read-only metadata for the Atlas-managed signing key used by `PRIVATE_KEY_JWT`. Present only for that method. Register the JwksUri with your identity provider. Atlas rotates the underlying key without changing this URL.",
+      "properties": {
+        "Algorithm": {
+          "type": "string",
+          "description": "Signing algorithm of the Atlas-managed key."
+        },
+        "CreatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the currently active signing key was created. This parameter expresses its value in the ISO 8601 timestamp format in UTC."
+        },
+        "JwksUri": {
+          "type": "string",
+          "description": "Public JWKS URL serving this integration's signing keys. Fixed for the lifetime of the integration."
+        },
+        "Kid": {
+          "type": "string",
+          "description": "Key ID stamped on client assertions, the `SHA-1` thumbprint of the key certificate in uppercase hexadecimal. Changes when Atlas rotates the key."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "Profile": {
+      "type": "string",
+      "description": "The profile is defined in AWS Secret manager. See [Secret Manager Profile setup](../../../examples/profile-secret.yaml).",
+      "default": "default"
+    },
+    "ProjectId": {
+      "type": "string",
+      "description": "Unique 24-hexadecimal digit string that identifies your project, also known as `groupId` in the official documentation.",
+      "maxLength": 24,
+      "minLength": 24,
+      "pattern": "^([a-f0-9]{24})$"
+    },
+    "MetricIntegrationId": {
+      "type": "string",
+      "description": "Unique identifier of the metric integration configuration."
+    },
+    "IntegrationType": {
+      "type": "string",
+      "enum": ["OTEL"],
+      "description": "Type of metric integration. Identifies which protocol will be used for the integration. This value cannot be modified after the integration is created."
+    },
+    "ProviderType": {
+      "type": "string",
+      "enum": ["CUSTOM", "DATADOG", "DYNATRACE", "NEW_RELIC"],
+      "description": "The provider type for the metric integration. Identifies the third-party service provider."
+    },
+    "AuthType": {
+      "type": "string",
+      "enum": ["HEADER", "OAUTH2"],
+      "description": "Authentication method the integration uses when exporting metrics to the endpoint. `HEADER` authenticates with the static HTTP headers provided in the `Headers` field, which must be set when this value is used. `OAUTH2` acquires a bearer token from an OAuth 2.0 token endpoint using the `Oauth` field."
+    },
+    "Endpoint": {
+      "type": "string",
+      "maxLength": 2048,
+      "description": "OpenTelemetry collector endpoint URL. Must use HTTPS."
+    },
+    "AggregationTemporality": {
+      "type": "string",
+      "enum": ["DELTA", "CUMULATIVE"],
+      "description": "The temporality to send to the metric integration."
+    },
+    "MetricSelection": {
+      "type": "array",
+      "insertionOrder": false,
+      "uniqueItems": true,
+      "minItems": 1,
+      "maxItems": 30,
+      "description": "Array of metric categories to export. Determines which types of metrics are sent to the integration.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "ATLAS_STREAM_PROCESSING",
+          "MONGODB_METRICS",
+          "HARDWARE_METRICS",
+          "DB_STATS",
+          "QUERY_SHAPE_INSIGHTS",
+          "SEARCH_METRICS",
+          "SHARDING_METRICS"
+        ]
+      }
+    },
+    "Headers": {
+      "type": "array",
+      "insertionOrder": false,
+      "minItems": 1,
+      "maxItems": 10,
+      "description": "Required for AuthType: HEADER. HTTP headers for authentication and configuration. Total size limit 2KB.",
+      "items": {
+        "$ref": "#/definitions/Header"
+      }
+    },
+    "HeadersRedacted": {
+      "type": "array",
+      "insertionOrder": false,
+      "description": "HTTP headers for authentication and configuration. Values are redacted and never returned in plaintext.",
+      "items": {
+        "$ref": "#/definitions/RedactedHeader"
+      }
+    },
+    "Oauth": {
+      "$ref": "#/definitions/Oauth"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "ProjectId",
+    "IntegrationType",
+    "ProviderType",
+    "AuthType",
+    "Endpoint",
+    "AggregationTemporality",
+    "MetricSelection"
+  ],
+  "readOnlyProperties": [
+    "/properties/MetricIntegrationId",
+    "/properties/HeadersRedacted",
+    "/properties/Oauth/SigningKeyInfo/Algorithm",
+    "/properties/Oauth/SigningKeyInfo/CreatedAt",
+    "/properties/Oauth/SigningKeyInfo/JwksUri",
+    "/properties/Oauth/SigningKeyInfo/Kid"
+  ],
+  "createOnlyProperties": [
+    "/properties/ProjectId",
+    "/properties/Profile",
+    "/properties/IntegrationType"
+  ],
+  "writeOnlyProperties": [
+    "/properties/Headers",
+    "/properties/Oauth/ClientSecret"
+  ],
+  "primaryIdentifier": [
+    "/properties/ProjectId",
+    "/properties/MetricIntegrationId",
+    "/properties/Profile"
+  ],
+  "handlers": {
+    "create": {
+      "permissions": ["secretsmanager:GetSecretValue"]
+    },
+    "read": {
+      "permissions": ["secretsmanager:GetSecretValue"]
+    },
+    "update": {
+      "permissions": ["secretsmanager:GetSecretValue"]
+    },
+    "delete": {
+      "permissions": ["secretsmanager:GetSecretValue"]
+    },
+    "list": {
+      "permissions": ["secretsmanager:GetSecretValue"]
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "Profile": "default",
+  "ProjectId": "$ProjectId",
+  "IntegrationType": "OTEL",
+  "ProviderType": "CUSTOM",
+  "AuthType": "OAUTH2",
+  "Endpoint": "https://192.0.2.1/v1/metrics",
+  "AggregationTemporality": "DELTA",
+  "MetricSelection": [
+    "ATLAS_STREAM_PROCESSING"
+  ],
+  "Oauth": {
+    "ClientAuthMethod": "CLIENT_SECRET",
+    "ClientId": "atlas-otel-test",
+    "ClientSecret": "oauth-client-secret",
+    "TokenEndpoint": "https://192.0.2.2/oauth2/token",
+    "Scopes": [
+      "metrics.write"
+    ]
+  }
+}

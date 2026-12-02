@@ -1,0 +1,21 @@
+{
+  "desiredResourceState": {
+    "Profile": "default",
+    "ProjectId": "$ProjectId",
+    "IntegrationType": "OTEL",
+    "ProviderType": "CUSTOM",
+    "AuthType": "HEADER",
+    "Endpoint": "https://otlp.datadoghq.com/v1/metrics",
+    "AggregationTemporality": "DELTA",
+    "MetricSelection": [
+      "ATLAS_STREAM_PROCESSING"
+    ],
+    "Headers": [
+      {
+        "Name": "dd-api-key",
+        "Value": "$ApiKey"
+      }
+    ]
+  },
+  "previousResourceState": {}
+}

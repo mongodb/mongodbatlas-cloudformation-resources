@@ -123,7 +123,7 @@ _Update requires_: [No interruption](https://docs.aws.amazon.com/AWSCloudFormati
 
 #### AggregationTemporality
 
-The temporality to send to the metric integration.
+The temporality to send to the metric integration. When `ProviderType` is `DATADOG`, this value must be `DELTA`.
 
 _Required_: Yes
 

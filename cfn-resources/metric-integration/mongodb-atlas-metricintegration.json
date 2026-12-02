@@ -156,7 +156,7 @@
     "AggregationTemporality": {
       "type": "string",
       "enum": ["DELTA", "CUMULATIVE"],
-      "description": "The temporality to send to the metric integration."
+      "description": "The temporality to send to the metric integration. When `ProviderType` is `DATADOG`, this value must be `DELTA`."
     },
     "MetricSelection": {
       "type": "array",

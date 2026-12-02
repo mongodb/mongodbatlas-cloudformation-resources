@@ -66,7 +66,7 @@ aws cloudformation deploy \
 | `ClientAuthMethod` | `CLIENT_SECRET` or `PRIVATE_KEY_JWT`; defaults to `CLIENT_SECRET`. |
 | `ClientSecret` | Client secret. Set it for `CLIENT_SECRET` and leave it empty for `PRIVATE_KEY_JWT`; a template rule rejects any other combination. |
 | `Profile` | Atlas credential profile; defaults to `default`. |
-| `Scope` | Optional scope to request on the token. |
+| `Scope` | Optional scope to request on the token. This template passes one scope; the resource accepts up to 20, so request more than one with a custom template. |
 | `AggregationTemporality` | `DELTA` or `CUMULATIVE`; defaults to `DELTA`. |
 | `MetricSelection` | Comma-separated metric categories; defaults to `MONGODB_METRICS,HARDWARE_METRICS`. |
 

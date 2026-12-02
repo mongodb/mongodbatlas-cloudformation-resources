@@ -18,7 +18,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"go.mongodb.org/atlas-sdk/v20250312028/admin"
+	"go.mongodb.org/atlas-sdk/v20250312029/admin"
 
 	"github.com/mongodb/mongodbatlas-cloudformation-resources/util"
 )

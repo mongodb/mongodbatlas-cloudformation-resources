@@ -1,0 +1,116 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "This template creates a MongoDB Atlas metric integration that exports metrics to an OpenTelemetry (OTLP) endpoint, authenticated with a static HTTP header such as a Datadog API key.",
+  "Parameters": {
+    "ProjectId": {
+      "Type": "String",
+      "Description": "Unique 24-hexadecimal digit string that identifies your MongoDB Atlas project",
+      "AllowedPattern": "^[a-f0-9]{24}$"
+    },
+    "Profile": {
+      "Type": "String",
+      "Description": "Secret Manager Profile that contains the Atlas Programmatic keys",
+      "Default": "default"
+    },
+    "ProviderType": {
+      "Type": "String",
+      "Description": "Third-party service that receives the metrics",
+      "Default": "DATADOG",
+      "AllowedValues": [
+        "CUSTOM",
+        "DATADOG",
+        "DYNATRACE",
+        "NEW_RELIC"
+      ]
+    },
+    "Endpoint": {
+      "Type": "String",
+      "Description": "HTTPS OTLP metrics endpoint that Atlas can reach. Atlas sends test metrics to it when the integration is created.",
+      "Default": "https://otlp.datadoghq.com/v1/metrics",
+      "AllowedPattern": "^https://.+"
+    },
+    "HeaderName": {
+      "Type": "String",
+      "Description": "Name of the HTTP header that carries the endpoint credential",
+      "Default": "dd-api-key"
+    },
+    "HeaderValue": {
+      "Type": "String",
+      "Description": "Value of the HTTP header, for example your Datadog API key",
+      "NoEcho": true
+    },
+    "AggregationTemporality": {
+      "Type": "String",
+      "Description": "Temporality of the exported metrics",
+      "Default": "DELTA",
+      "AllowedValues": [
+        "DELTA",
+        "CUMULATIVE"
+      ]
+    },
+    "MetricSelection": {
+      "Type": "CommaDelimitedList",
+      "Description": "Metric categories to export. Valid values are ATLAS_STREAM_PROCESSING, MONGODB_METRICS, HARDWARE_METRICS, DB_STATS, QUERY_SHAPE_INSIGHTS, SEARCH_METRICS and SHARDING_METRICS.",
+      "Default": "MONGODB_METRICS,HARDWARE_METRICS"
+    }
+  },
+  "Resources": {
+    "AtlasMetricIntegration": {
+      "Type": "MongoDB::Atlas::MetricIntegration",
+      "Properties": {
+        "ProjectId": {
+          "Ref": "ProjectId"
+        },
+        "Profile": {
+          "Ref": "Profile"
+        },
+        "IntegrationType": "OTEL",
+        "ProviderType": {
+          "Ref": "ProviderType"
+        },
+        "AuthType": "HEADER",
+        "Endpoint": {
+          "Ref": "Endpoint"
+        },
+        "AggregationTemporality": {
+          "Ref": "AggregationTemporality"
+        },
+        "MetricSelection": {
+          "Ref": "MetricSelection"
+        },
+        "Headers": [
+          {
+            "Name": {
+              "Ref": "HeaderName"
+            },
+            "Value": {
+              "Ref": "HeaderValue"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "MetricIntegrationId": {
+      "Description": "Unique identifier of the metric integration",
+      "Export": {
+        "Name": {
+          "Fn::Sub": "${AWS::StackName}-MetricIntegrationId"
+        }
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "AtlasMetricIntegration",
+          "MetricIntegrationId"
+        ]
+      }
+    },
+    "ProjectId": {
+      "Description": "MongoDB Atlas project ID",
+      "Value": {
+        "Ref": "ProjectId"
+      }
+    }
+  }
+}

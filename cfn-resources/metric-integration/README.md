@@ -27,3 +27,7 @@ A project can hold a limited number of metric integrations. Delete integrations 
 ## Attributes and Parameters
 
 See the [resource docs](docs/README.md).
+
+## CloudFormation Examples
+
+See the [examples](/examples/metric-integration/README.md) for a header-authenticated (Datadog) template on an existing project, and an OAuth 2.0 template that creates a project and supports both `CLIENT_SECRET` and `PRIVATE_KEY_JWT`.

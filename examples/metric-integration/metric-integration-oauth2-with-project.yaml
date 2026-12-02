@@ -1,0 +1,116 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Create an Atlas project and a metric integration that exports metrics to an
+  OpenTelemetry (OTLP) endpoint, authenticated with OAuth 2.0 client credentials
+  using either a client secret or an Atlas-managed private key.
+
+Parameters:
+  OrgId:
+    Type: String
+    Description: Atlas organization in which to create the project.
+    AllowedPattern: "^[a-f0-9]{24}$"
+  ProjectName:
+    Type: String
+    Description: Name of the new Atlas project.
+  Profile:
+    Type: String
+    Default: default
+    Description: Atlas credential profile stored in AWS Secrets Manager.
+  Endpoint:
+    Type: String
+    Description: HTTPS OTLP metrics endpoint that accepts the OAuth 2.0 bearer token.
+    AllowedPattern: "^https://.+"
+  TokenEndpoint:
+    Type: String
+    Description: HTTPS OAuth 2.0 token endpoint of your identity provider.
+    AllowedPattern: "^https://.+"
+  ClientId:
+    Type: String
+    Description: OAuth 2.0 client identifier registered with your identity provider.
+  ClientAuthMethod:
+    Type: String
+    Default: CLIENT_SECRET
+    AllowedValues:
+      - CLIENT_SECRET
+      - PRIVATE_KEY_JWT
+    Description: >-
+      CLIENT_SECRET sends ClientSecret to the token endpoint. PRIVATE_KEY_JWT signs
+      a client assertion with an Atlas-managed key whose JWKS URL is a stack output.
+  ClientSecret:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: Client secret. Required for CLIENT_SECRET; leave empty for PRIVATE_KEY_JWT.
+  Scope:
+    Type: String
+    Default: ""
+    Description: Optional OAuth 2.0 scope to request on the token.
+  AggregationTemporality:
+    Type: String
+    Default: DELTA
+    AllowedValues:
+      - DELTA
+      - CUMULATIVE
+    Description: Temporality of the exported metrics.
+  MetricSelection:
+    Type: CommaDelimitedList
+    Default: MONGODB_METRICS,HARDWARE_METRICS
+    Description: >-
+      Metric categories to export. Valid values are ATLAS_STREAM_PROCESSING,
+      MONGODB_METRICS, HARDWARE_METRICS, DB_STATS, QUERY_SHAPE_INSIGHTS,
+      SEARCH_METRICS and SHARDING_METRICS.
+
+Conditions:
+  UsesClientSecret: !Equals [!Ref ClientAuthMethod, CLIENT_SECRET]
+  UsesPrivateKeyJwt: !Equals [!Ref ClientAuthMethod, PRIVATE_KEY_JWT]
+  HasScope: !Not [!Equals [!Ref Scope, ""]]
+
+Rules:
+  ClientSecretMatchesMethod:
+    Assertions:
+      - Assert: !Or
+          - !And
+            - !Equals [!Ref ClientAuthMethod, CLIENT_SECRET]
+            - !Not [!Equals [!Ref ClientSecret, ""]]
+          - !And
+            - !Equals [!Ref ClientAuthMethod, PRIVATE_KEY_JWT]
+            - !Equals [!Ref ClientSecret, ""]
+        AssertDescription: Set ClientSecret for CLIENT_SECRET, and leave it empty for PRIVATE_KEY_JWT
+
+Resources:
+  AtlasProject:
+    Type: MongoDB::Atlas::Project
+    Properties:
+      Name: !Ref ProjectName
+      OrgId: !Ref OrgId
+      Profile: !Ref Profile
+
+  AtlasMetricIntegration:
+    Type: MongoDB::Atlas::MetricIntegration
+    Properties:
+      ProjectId: !GetAtt AtlasProject.Id
+      Profile: !Ref Profile
+      IntegrationType: OTEL
+      ProviderType: CUSTOM
+      AuthType: OAUTH2
+      Endpoint: !Ref Endpoint
+      AggregationTemporality: !Ref AggregationTemporality
+      MetricSelection: !Ref MetricSelection
+      Oauth:
+        ClientAuthMethod: !Ref ClientAuthMethod
+        ClientId: !Ref ClientId
+        ClientSecret: !If [UsesClientSecret, !Ref ClientSecret, !Ref AWS::NoValue]
+        TokenEndpoint: !Ref TokenEndpoint
+        Scopes: !If [HasScope, [!Ref Scope], !Ref AWS::NoValue]
+
+Outputs:
+  ProjectId:
+    Description: Atlas project that holds the metric integration.
+    Value: !GetAtt AtlasProject.Id
+  MetricIntegrationId:
+    Description: Atlas identifier of the metric integration.
+    Value: !GetAtt AtlasMetricIntegration.MetricIntegrationId
+  JwksUri:
+    Condition: UsesPrivateKeyJwt
+    Description: Public JWKS URL of the Atlas-managed signing key. Register it with your identity provider.
+    Value: !GetAtt AtlasMetricIntegration.Oauth.SigningKeyInfo.JwksUri

@@ -52,7 +52,7 @@ func TestSDKToCFNModel(t *testing.T) {
 				Id:        new(dummyDeploymentID),
 				GroupId:   new(dummyProjectID),
 				StateName: new(stateName),
-				Specs: &[]admin.ApiSearchDeploymentSpec{
+				Specs: &[]admin.ApiSearchDeploymentSpec{ //nolint:staticcheck // The resource reads the requested specs from this deprecated field.
 					{
 						InstanceSize: instanceSize,
 						NodeCount:    nodeCount,
@@ -84,7 +84,7 @@ func TestSDKToCFNModel(t *testing.T) {
 				Id:        new(dummyDeploymentID),
 				GroupId:   new(dummyProjectID),
 				StateName: new(stateName),
-				Specs:     &[]admin.ApiSearchDeploymentSpec{},
+				Specs:     &[]admin.ApiSearchDeploymentSpec{}, //nolint:staticcheck // The resource reads the requested specs from this deprecated field.
 			},
 			expectedModel: resource.Model{
 				Profile:     new(profile),

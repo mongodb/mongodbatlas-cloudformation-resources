@@ -50,7 +50,7 @@ func TestStateTransitionProgressEvents(t *testing.T) {
 			respModel: &admin.ApiSearchDeploymentResponse{
 				Id:        new(dummyDeploymentID),
 				StateName: new("UPDATING"),
-				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}},
+				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}}, //nolint:staticcheck // The resource reads the requested specs from this deprecated field.
 			},
 			respHTTP:            &http.Response{StatusCode: 200},
 			targetState:         constants.IdleState,
@@ -61,7 +61,7 @@ func TestStateTransitionProgressEvents(t *testing.T) {
 			respModel: &admin.ApiSearchDeploymentResponse{
 				Id:        new(dummyDeploymentID),
 				StateName: new("IDLE"),
-				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}},
+				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}}, //nolint:staticcheck // The resource reads the requested specs from this deprecated field.
 			},
 			respHTTP:            &http.Response{StatusCode: 200},
 			targetState:         constants.IdleState,
@@ -79,7 +79,7 @@ func TestStateTransitionProgressEvents(t *testing.T) {
 			respModel: &admin.ApiSearchDeploymentResponse{
 				Id:        new(dummyDeploymentID),
 				StateName: new("UPDATING"),
-				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}},
+				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}}, //nolint:staticcheck // The resource reads the requested specs from this deprecated field.
 			},
 			respHTTP:            &http.Response{StatusCode: 200},
 			targetState:         constants.DeletedState,
@@ -90,7 +90,7 @@ func TestStateTransitionProgressEvents(t *testing.T) {
 			respModel: &admin.ApiSearchDeploymentResponse{
 				Id:        new(dummyDeploymentID),
 				StateName: new("IDLE"),
-				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}},
+				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}}, //nolint:staticcheck // The resource reads the requested specs from this deprecated field.
 			},
 			respHTTP:            &http.Response{StatusCode: 200},
 			targetState:         constants.DeletedState,

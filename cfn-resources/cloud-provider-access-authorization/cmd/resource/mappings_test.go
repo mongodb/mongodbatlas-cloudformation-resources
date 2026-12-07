@@ -46,7 +46,7 @@ func TestFeatureUsagesFromRole(t *testing.T) {
 			name: "Maps the project and bucket of an identified feature",
 			usages: []admin.CloudProviderAccessFeatureUsage{{
 				FeatureType: aws.String("PUSH_BASED_LOG_EXPORT"),
-				FeatureId: &admin.CloudProviderAccessFeatureUsagePushBasedLogExportFeatureId{
+				FeatureId: &admin.BaseCloudProviderAccessFeatureUsageFeatureId{
 					BucketName: aws.String(bucketName),
 					GroupId:    aws.String(projectID),
 				},
@@ -58,7 +58,7 @@ func TestFeatureUsagesFromRole(t *testing.T) {
 			name: "Omits a feature id without identifiers",
 			usages: []admin.CloudProviderAccessFeatureUsage{{
 				FeatureType: aws.String("ENCRYPTION_AT_REST"),
-				FeatureId:   &admin.CloudProviderAccessFeatureUsagePushBasedLogExportFeatureId{},
+				FeatureId:   &admin.BaseCloudProviderAccessFeatureUsageFeatureId{},
 			}},
 			wantTypes: []string{"ENCRYPTION_AT_REST"},
 			wantIDs:   []*resource.FeatureId{nil},

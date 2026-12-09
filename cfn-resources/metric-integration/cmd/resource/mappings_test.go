@@ -33,9 +33,9 @@ const (
 	endpoint            = "https://otlp.datadoghq.com/v1/metrics"
 	tokenEndpoint       = "https://auth.example.test/oauth2/token" //nolint:gosec // test data
 	headerName          = "dd-api-key"
-	headerValue         = "1c92497d62f881746ccf5b34f36d4f32"
+	headerValue         = "fake-header-value-1234567890abcd"
 	clientSecretValue   = "client-secret-value"
-	redactedHeaderValue = "****************************4f32"
+	redactedHeaderValue = "****************************abcd"
 	oauthClientID       = "atlas-metrics-client"
 )
 

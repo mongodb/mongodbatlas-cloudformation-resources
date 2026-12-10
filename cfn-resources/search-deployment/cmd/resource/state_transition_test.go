@@ -24,8 +24,8 @@ import (
 	"github.com/mongodb/mongodbatlas-cloudformation-resources/util/constants"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"go.mongodb.org/atlas-sdk/v20250312028/admin"
-	"go.mongodb.org/atlas-sdk/v20250312028/mockadmin"
+	"go.mongodb.org/atlas-sdk/v20250312029/admin"
+	"go.mongodb.org/atlas-sdk/v20250312029/mockadmin"
 )
 
 type stateTransitionTestCase struct {
@@ -50,7 +50,7 @@ func TestStateTransitionProgressEvents(t *testing.T) {
 			respModel: &admin.ApiSearchDeploymentResponse{
 				Id:        new(dummyDeploymentID),
 				StateName: new("UPDATING"),
-				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}},
+				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}}, // The resource reads the requested specs from this deprecated field.
 			},
 			respHTTP:            &http.Response{StatusCode: 200},
 			targetState:         constants.IdleState,
@@ -61,7 +61,7 @@ func TestStateTransitionProgressEvents(t *testing.T) {
 			respModel: &admin.ApiSearchDeploymentResponse{
 				Id:        new(dummyDeploymentID),
 				StateName: new("IDLE"),
-				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}},
+				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}}, // The resource reads the requested specs from this deprecated field.
 			},
 			respHTTP:            &http.Response{StatusCode: 200},
 			targetState:         constants.IdleState,
@@ -79,7 +79,7 @@ func TestStateTransitionProgressEvents(t *testing.T) {
 			respModel: &admin.ApiSearchDeploymentResponse{
 				Id:        new(dummyDeploymentID),
 				StateName: new("UPDATING"),
-				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}},
+				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}}, // The resource reads the requested specs from this deprecated field.
 			},
 			respHTTP:            &http.Response{StatusCode: 200},
 			targetState:         constants.DeletedState,
@@ -90,7 +90,7 @@ func TestStateTransitionProgressEvents(t *testing.T) {
 			respModel: &admin.ApiSearchDeploymentResponse{
 				Id:        new(dummyDeploymentID),
 				StateName: new("IDLE"),
-				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}},
+				Specs:     &[]admin.ApiSearchDeploymentSpec{{InstanceSize: instanceSize, NodeCount: nodeCount}}, // The resource reads the requested specs from this deprecated field.
 			},
 			respHTTP:            &http.Response{StatusCode: 200},
 			targetState:         constants.DeletedState,

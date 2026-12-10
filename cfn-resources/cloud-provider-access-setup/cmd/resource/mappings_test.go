@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	"go.mongodb.org/atlas-sdk/v20250312028/admin"
+	"go.mongodb.org/atlas-sdk/v20250312029/admin"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 
@@ -87,7 +87,7 @@ func TestNewCFNCloudProviderAccessSetup(t *testing.T) {
 				FeatureUsages: &[]admin.CloudProviderAccessFeatureUsage{
 					{
 						FeatureType: aws.String("PUSH_BASED_LOG_EXPORT"),
-						FeatureId: &admin.CloudProviderAccessFeatureUsagePushBasedLogExportFeatureId{
+						FeatureId: &admin.BaseCloudProviderAccessFeatureUsageFeatureId{
 							BucketName: aws.String("mongodb-atlas-log-export"),
 							GroupId:    aws.String(projectID),
 						},
@@ -126,7 +126,7 @@ func TestNewCFNCloudProviderAccessSetup(t *testing.T) {
 				FeatureUsages: &[]admin.CloudProviderAccessFeatureUsage{
 					{
 						FeatureType: aws.String("ENCRYPTION_AT_REST"),
-						FeatureId:   &admin.CloudProviderAccessFeatureUsagePushBasedLogExportFeatureId{},
+						FeatureId:   &admin.BaseCloudProviderAccessFeatureUsageFeatureId{},
 					},
 				},
 			},

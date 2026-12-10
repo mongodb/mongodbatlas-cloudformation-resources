@@ -26,7 +26,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/cloudformation/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.mongodb.org/atlas-sdk/v20250312028/admin"
+	"go.mongodb.org/atlas-sdk/v20250312029/admin"
 
 	"github.com/mongodb/mongodbatlas-cloudformation-resources/util"
 	"github.com/mongodb/mongodbatlas-cloudformation-resources/util/cloudprovideraccess"
@@ -66,7 +66,7 @@ func TestFeatureUsages(t *testing.T) {
 			usages: &[]admin.CloudProviderAccessFeatureUsage{
 				{
 					FeatureType: aws.String("PUSH_BASED_LOG_EXPORT"),
-					FeatureId: &admin.CloudProviderAccessFeatureUsagePushBasedLogExportFeatureId{
+					FeatureId: &admin.BaseCloudProviderAccessFeatureUsageFeatureId{
 						BucketName: aws.String(bucketName),
 						GroupId:    aws.String(projectID),
 					},
@@ -85,7 +85,7 @@ func TestFeatureUsages(t *testing.T) {
 			usages: &[]admin.CloudProviderAccessFeatureUsage{
 				{
 					FeatureType: aws.String("ENCRYPTION_AT_REST"),
-					FeatureId:   &admin.CloudProviderAccessFeatureUsagePushBasedLogExportFeatureId{},
+					FeatureId:   &admin.BaseCloudProviderAccessFeatureUsageFeatureId{},
 				},
 			},
 			expected: []cloudprovideraccess.FeatureUsage{

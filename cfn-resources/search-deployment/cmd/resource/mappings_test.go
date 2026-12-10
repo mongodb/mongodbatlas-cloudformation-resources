@@ -19,7 +19,7 @@ import (
 
 	"github.com/mongodb/mongodbatlas-cloudformation-resources/search-deployment/cmd/resource"
 	"github.com/stretchr/testify/assert"
-	"go.mongodb.org/atlas-sdk/v20250312028/admin"
+	"go.mongodb.org/atlas-sdk/v20250312029/admin"
 )
 
 type sdkToCFNModelTestCase struct {
@@ -52,7 +52,7 @@ func TestSDKToCFNModel(t *testing.T) {
 				Id:        new(dummyDeploymentID),
 				GroupId:   new(dummyProjectID),
 				StateName: new(stateName),
-				Specs: &[]admin.ApiSearchDeploymentSpec{
+				Specs: &[]admin.ApiSearchDeploymentSpec{ // The resource reads the requested specs from this deprecated field.
 					{
 						InstanceSize: instanceSize,
 						NodeCount:    nodeCount,
@@ -84,7 +84,7 @@ func TestSDKToCFNModel(t *testing.T) {
 				Id:        new(dummyDeploymentID),
 				GroupId:   new(dummyProjectID),
 				StateName: new(stateName),
-				Specs:     &[]admin.ApiSearchDeploymentSpec{},
+				Specs:     &[]admin.ApiSearchDeploymentSpec{}, // The resource reads the requested specs from this deprecated field.
 			},
 			expectedModel: resource.Model{
 				Profile:     new(profile),

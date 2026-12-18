@@ -4,8 +4,8 @@ Description: AWS SAM template for the MongoDB::Atlas::CloudOutageSimulation reso
 
 Globals:
   Function:
-    Timeout: 600  # docker start-up times can be long for SAM CLI
-    MemorySize: 256
+    Timeout: 1800  # docker start-up times can be long for SAM CLI
+    MemorySize: 1024
 
 Resources:
   TypeFunction:

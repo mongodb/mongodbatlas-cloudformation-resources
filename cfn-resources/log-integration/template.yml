@@ -4,7 +4,7 @@ Description: AWS SAM template for the MongoDB::Atlas::LogIntegration resource ty
 
 Globals:
   Function:
-    Timeout: 1800
+    Timeout: 900
     MemorySize: 1024
 
 Resources:

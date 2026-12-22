@@ -4,7 +4,8 @@ Description: AWS SAM template for the MongoDB::Atlas::ServiceAccountSecret resou
 
 Globals:
   Function:
-    Timeout: 60
+    Timeout: 900
+    MemorySize: 1024
 
 Resources:
   TypeFunction:

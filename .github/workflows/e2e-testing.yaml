@@ -95,7 +95,8 @@ jobs:
             --type RESOURCE --region eu-west-1 2>&1)"; then
             echo "Deregistered ${E2E_REGISTERED_TYPE_NAME}."
           elif printf '%s' "${output}" | grep -q TypeNotFound; then
-            echo "${E2E_REGISTERED_TYPE_NAME} is not registered; the test already cleaned it up."
+            echo "${E2E_REGISTERED_TYPE_NAME} is not registered. Either the test cleaned it up or registration had not finished;"
+            echo "the scheduled cleanup workflow will pick it up if it appears later."
           else
             echo "${output}"
             echo "Could not deregister ${E2E_REGISTERED_TYPE_NAME}."

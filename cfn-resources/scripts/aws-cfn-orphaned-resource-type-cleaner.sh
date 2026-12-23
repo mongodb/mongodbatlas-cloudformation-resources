@@ -40,6 +40,7 @@ RESOURCES_DIR="${SCRIPT_DIR}/.."
 
 REGIONS=""
 TYPE_NAMES=""
+TYPE_NAMES_GIVEN="false"
 OLDER_THAN_HOURS="0"
 MAX_DELETE="50"
 PROTECTED=""
@@ -99,6 +100,7 @@ parse_args() {
 		--type-names)
 			[ $# -ge 2 ] || die "--type-names needs a value"
 			TYPE_NAMES="${TYPE_NAMES:+${TYPE_NAMES},}$2"
+			TYPE_NAMES_GIVEN="true"
 			shift 2
 			;;
 		--older-than-hours)
@@ -140,14 +142,23 @@ parse_args() {
 }
 
 validate_args() {
+	REGIONS="$(normalize_list "${REGIONS}")"
 	[ -n "${REGIONS}" ] || die "--region is required"
+	TYPE_NAMES="$(normalize_list "${TYPE_NAMES}")"
+	# An empty --type-names must not fall through to age mode and sweep the registry.
+	if [ "${TYPE_NAMES_GIVEN}" = "true" ] && [ -z "${TYPE_NAMES}" ]; then
+		die "--type-names was given but names no types"
+	fi
 	case "${OLDER_THAN_HOURS}" in
 	'' | *[!0-9]*) die "--older-than-hours must be a non-negative integer, got '${OLDER_THAN_HOURS}'" ;;
 	esac
 	case "${MAX_DELETE}" in
 	'' | *[!0-9]*) die "--max-delete must be a non-negative integer, got '${MAX_DELETE}'" ;;
 	esac
-	# Force base 10, so a leading zero such as 08 is not read as octal.
+	# Bound the length so Bash arithmetic cannot overflow, then force base 10 so a
+	# leading zero such as 08 is not read as octal.
+	[ ${#OLDER_THAN_HOURS} -le 6 ] || die "--older-than-hours is too large, got '${OLDER_THAN_HOURS}'"
+	[ ${#MAX_DELETE} -le 6 ] || die "--max-delete is too large, got '${MAX_DELETE}'"
 	OLDER_THAN_HOURS=$((10#${OLDER_THAN_HOURS}))
 	MAX_DELETE=$((10#${MAX_DELETE}))
 	case "${DRY_RUN}" in
@@ -167,6 +178,11 @@ validate_args() {
 
 comma_to_lines() {
 	printf '%s\n' "$1" | tr ',' '\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'
+}
+
+# Trims, drops empty entries and duplicates, and joins the list back with commas.
+normalize_list() {
+	comma_to_lines "$1" | awk 'NF && !seen[$0]++' | paste -sd, -
 }
 
 comma_to_spaces() {
@@ -194,8 +210,8 @@ escape_ere() {
 	printf '%s' "$1" | sed -e 's/[][\\.^$*+?(){}|]/\\&/g'
 }
 
-# One alternation of the base names, so a candidate is a base name plus at least
-# one digit.
+# One alternation of the base names, so a candidate is a base name plus a suffix
+# the E2E harness can generate: 0 to 9999, without leading zeros.
 build_pattern_regex() {
 	local bases="$1" regex="" base
 	while IFS= read -r base; do
@@ -206,7 +222,7 @@ build_pattern_regex() {
 		regex="${regex}$(escape_ere "${base}")"
 		:
 	done <<<"${bases}"
-	printf '^(%s)[0-9]+$' "${regex}"
+	printf '^(%s)(0|[1-9][0-9]{0,3})$' "${regex}"
 }
 
 is_listed() {
@@ -365,6 +381,9 @@ deregister_type() {
 	fi
 	echo "  name form failed for ${name}; falling back to the per-version cleaner"
 	"${RESOURCE_TYPES_CLEANER}" "${name}" "${region}" || true
+	# The cleaner cannot remove the default version while others remain, so retry
+	# the name form once it has removed them.
+	aws cloudformation deregister-type --region "${region}" --type RESOURCE --type-name "${name}" || true
 	return 0
 }
 

@@ -63,6 +63,13 @@ if ! grep -q 'Key: mongodb-owner' resource-role.yaml; then
 	exit 1
 fi
 cfn submit --set-default
+
+# Publish the registered type name so the workflow can deregister it even when
+# this run is cancelled or times out and t.Cleanup never runs (CLOUDP-481814).
+if [ -n "${GITHUB_ENV:-}" ]; then
+	echo "E2E_REGISTERED_TYPE_NAME=${RESOURCE_TYPE_NAME_FOR_E2E}" >>"${GITHUB_ENV}"
+fi
+
 cd ../test/e2e/"$resource_directory"
 
 

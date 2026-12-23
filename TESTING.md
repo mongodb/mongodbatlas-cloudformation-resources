@@ -92,7 +92,7 @@ The E2E tests register a private resource type per run in the test AWS account, 
 Two things keep the registry clean:
 
 - Each E2E job in `.github/workflows/e2e-testing.yaml` ends with a `Deregister E2E resource type` step carrying `if: always()`. A step defaults to `if: success()`, so a plain step is skipped whenever the test step fails, and `always()` is what makes this one run after a cancelled, failed or timed-out test, which is exactly when the test's own `t.Cleanup` is skipped. The step gets the type name from the `E2E_REGISTERED_TYPE_NAME` value that `publish_cfn_to_registry.sh` writes to `GITHUB_ENV` at registration time.
-- `.github/workflows/cleanup-private-resource-types.yml` sweeps the registry every six hours, and you can also dispatch it by hand. It is the backstop for the cases the per-job step cannot cover, such as the runner dying mid-run.
+- `.github/workflows/cleanup-private-resource-types.yml` sweeps the registry every Monday at 06:00 UTC, and you can also dispatch it by hand. It is the backstop for the cases the per-job step cannot cover, such as the runner dying mid-run.
 
 ### Running the cleanup by hand
 

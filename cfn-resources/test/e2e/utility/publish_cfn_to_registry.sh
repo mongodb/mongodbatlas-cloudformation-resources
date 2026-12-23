@@ -62,7 +62,15 @@ if ! grep -q 'Key: mongodb-owner' resource-role.yaml; then
 	echo "Failed to inject tags into resource-role.yaml: the Path anchor was not found" >&2
 	exit 1
 fi
+
+# Publish the type name before registering, so the workflow can deregister it even
+# when this run is cancelled mid-submit or t.Cleanup never runs (CLOUDP-481814).
+if [ -n "${GITHUB_ENV:-}" ]; then
+	echo "E2E_REGISTERED_TYPE_NAME=${RESOURCE_TYPE_NAME_FOR_E2E}" >>"${GITHUB_ENV}"
+fi
+
 cfn submit --set-default
+
 cd ../test/e2e/"$resource_directory"
 
 

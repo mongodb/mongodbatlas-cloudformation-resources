@@ -84,3 +84,31 @@ This file contains the steps to follow to test any changes to the CFN resources.
 - Create: Stack should complete successfully and resource should be created and correctly configured in Atlas account as per template
 - Update: Stack should complete successfully and resource should be updated and correctly configured in Atlas account as per template
 - Delete: Stack should complete successfully and resource should be deleted from your Atlas account
+
+## Cleaning up orphaned private resource types
+
+The E2E tests register a private resource type per run in the test AWS account, then deregister it from an in-process `t.Cleanup`. A cancelled or timed-out run never reaches that cleanup, so the type stays registered. The private registry has a small per-region quota, and once it is full every E2E run in that region fails with `Maximum number of resource exceeded for this account`. See CLOUDP-481814.
+
+Two things keep the registry clean:
+
+- Each E2E job in `.github/workflows/e2e-testing.yaml` ends with a `Deregister E2E resource type` step carrying `if: always()`. A step defaults to `if: success()`, so a plain step is skipped whenever the test step fails, and `always()` is what makes this one run after a cancelled, failed or timed-out test, which is exactly when the test's own `t.Cleanup` is skipped. The step gets the type name from the `E2E_REGISTERED_TYPE_NAME` value that `publish_cfn_to_registry.sh` writes to `GITHUB_ENV` at registration time.
+- `.github/workflows/cleanup-private-resource-types.yml` sweeps the registry every Monday at 06:00 UTC, and you can also dispatch it by hand. It is the backstop for the cases the per-job step cannot cover, such as the runner dying mid-run.
+
+### Running the cleanup by hand
+
+Dispatch **Cleanup orphaned private resource types** from the Actions tab. `dryRun` defaults to `true`, so the first run only lists what it would deregister:
+
+- Leave `typeNames` empty to use age-based cleanup, which only considers types that are a resource type name from this repo plus a trailing run of digits, matching how the E2E harness names the type it registers per run. Types that do not match, such as a hand-made `MongoDB::Atlas::ProjectOverride`, are listed under `skipped (not test-generated)` and never deleted.
+- Set `typeNames` to a comma-separated list to deregister exactly those types, whatever their age. This is how you remove a type the name pattern does not cover.
+- Set `dryRun` to `false` to actually deregister. In age-based mode the tool refuses to delete when `olderThanHours` is below 2, so a mistyped run cannot remove a type that a running test still needs. Keep the value comfortably above the longest job, which is 90 minutes; the schedule uses 6.
+
+You can run the same tool locally against the test account. It takes the region explicitly, so set your profile first:
+
+```bash
+cd cfn-resources
+AWS_PROFILE=<your-test-account-profile> ./scripts/aws-cfn-orphaned-resource-type-cleaner.sh --region eu-west-1 --dry-run
+AWS_PROFILE=<your-test-account-profile> ./scripts/aws-cfn-orphaned-resource-type-cleaner.sh --region eu-west-1 --dry-run --older-than-hours 6
+AWS_PROFILE=<your-test-account-profile> ./scripts/aws-cfn-orphaned-resource-type-cleaner.sh --region eu-west-1 --no-dry-run --type-names "MongoDB::Atlas::Cluster4821"
+```
+
+Orphaned role stacks (`mongodb-atlas-*-role-stack`) and orphaned E2E test stacks are not covered by this tool. Use `scripts/aws-cfn-stack-cleaner.sh` for those.

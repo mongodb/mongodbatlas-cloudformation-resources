@@ -91,11 +91,14 @@ jobs:
             echo "No private resource type was registered by this job."
             exit 0
           fi
-          if aws cloudformation deregister-type --type-name "${E2E_REGISTERED_TYPE_NAME}" \
-            --type RESOURCE --region eu-west-1; then
+          if output="$(aws cloudformation deregister-type --type-name "${E2E_REGISTERED_TYPE_NAME}" \
+            --type RESOURCE --region eu-west-1 2>&1)"; then
             echo "Deregistered ${E2E_REGISTERED_TYPE_NAME}."
+          elif printf '%s' "${output}" | grep -q TypeNotFound; then
+            echo "${E2E_REGISTERED_TYPE_NAME} is not registered; the test already cleaned it up."
           else
-            echo "Could not deregister ${E2E_REGISTERED_TYPE_NAME}; it may already be gone."
+            echo "${output}"
+            echo "Could not deregister ${E2E_REGISTERED_TYPE_NAME}."
             echo "The scheduled cleanup workflow will pick it up if it is still registered."
           fi
 

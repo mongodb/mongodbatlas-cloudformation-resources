@@ -106,9 +106,9 @@ You can run the same tool locally against the test account. It takes the region 
 
 ```bash
 cd cfn-resources
-AWS_PROFILE=mms-scratch ./scripts/aws-cfn-orphaned-resource-type-cleaner.sh --region eu-west-1 --dry-run
-AWS_PROFILE=mms-scratch ./scripts/aws-cfn-orphaned-resource-type-cleaner.sh --region eu-west-1 --dry-run --older-than-hours 6
-AWS_PROFILE=mms-scratch ./scripts/aws-cfn-orphaned-resource-type-cleaner.sh --region eu-west-1 --no-dry-run --type-names "MongoDB::Atlas::Cluster4821"
+AWS_PROFILE=<your-test-account-profile> ./scripts/aws-cfn-orphaned-resource-type-cleaner.sh --region eu-west-1 --dry-run
+AWS_PROFILE=<your-test-account-profile> ./scripts/aws-cfn-orphaned-resource-type-cleaner.sh --region eu-west-1 --dry-run --older-than-hours 6
+AWS_PROFILE=<your-test-account-profile> ./scripts/aws-cfn-orphaned-resource-type-cleaner.sh --region eu-west-1 --no-dry-run --type-names "MongoDB::Atlas::Cluster4821"
 ```
 
 Orphaned role stacks (`mongodb-atlas-*-role-stack`) and orphaned E2E test stacks are not covered by this tool. Use `scripts/aws-cfn-stack-cleaner.sh` for those.

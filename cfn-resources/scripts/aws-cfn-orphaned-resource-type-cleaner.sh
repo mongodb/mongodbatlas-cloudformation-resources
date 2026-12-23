@@ -147,6 +147,9 @@ validate_args() {
 	case "${MAX_DELETE}" in
 	'' | *[!0-9]*) die "--max-delete must be a non-negative integer, got '${MAX_DELETE}'" ;;
 	esac
+	# Force base 10, so a leading zero such as 08 is not read as octal.
+	OLDER_THAN_HOURS=$((10#${OLDER_THAN_HOURS}))
+	MAX_DELETE=$((10#${MAX_DELETE}))
 	case "${DRY_RUN}" in
 	true | false) ;;
 	*) die "--dry-run must be true or false, got '${DRY_RUN}'" ;;
@@ -163,7 +166,7 @@ validate_args() {
 }
 
 comma_to_lines() {
-	printf '%s\n' "$1" | tr ',' '\n'
+	printf '%s\n' "$1" | tr ',' '\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'
 }
 
 comma_to_spaces() {
@@ -272,7 +275,7 @@ list_private_types() {
 
 # Emits the selection for one region as TSV, one record per line, with the kind
 # in the first field:
-#   C  candidate, followed by name and epoch
+#   C  candidate, followed by name and LastUpdated
 #   N  skipped, not test-generated
 #   P  skipped, protected
 #   U  skipped, unknown age
@@ -407,7 +410,7 @@ write_step_summary() {
 
 process_region() {
 	local region="$1" known_raw="$2" pattern_regex="$3"
-	local now scanned=0 name last_updated epoch kind a b age_text
+	local now scanned="" name last_updated epoch kind a b age_text
 	local not_test="" protected_skipped="" unknown_age="" missing="" scan_failed=""
 	local sorted="" planned_names=""
 	local deleted_count=0 failed_count=0 remaining
@@ -430,7 +433,8 @@ process_region() {
 		:
 	done < <(select_candidates "${region}" "${known_raw}" "${pattern_regex}" "${now}")
 
-	if [ -n "${scan_failed}" ]; then
+	# A scan that ends without its S record died part way, so treat it as failed.
+	if [ -n "${scan_failed}" ] || [ -z "${scanned}" ]; then
 		echo "  error: could not list private resource types in ${region}; nothing was changed" >&2
 		exit_code=2
 		record_summary "${region}" "scan failed" 0 0 "-" "-" "-"
@@ -444,7 +448,8 @@ process_region() {
 	report_list "requested but not registered" "${missing}"
 
 	if [ ${#candidates[@]} -gt 0 ]; then
-		sorted="$(printf '%s\n' "${candidates[@]}" | sort -t$'\t' -k2,2n)"
+		# LastUpdated is ISO-8601 in UTC, so a text sort orders it oldest first.
+		sorted="$(printf '%s\n' "${candidates[@]}" | sort -t$'\t' -k2,2)"
 		# The cap guards age-based selection, where the candidates are chosen by a
 		# rule. Named mode is an explicit list, so capping it would silently drop
 		# types the operator asked for.
@@ -468,7 +473,11 @@ process_region() {
 	if [ "${DRY_RUN}" = "true" ]; then
 		if [ ${#planned[@]} -gt 0 ]; then
 			if [ -z "${TYPE_NAMES}" ]; then
-				echo "  dry run: would deregister ${#planned[@]} type(s), capped at ${MAX_DELETE} per region"
+				if [ "${MAX_DELETE}" -gt 0 ]; then
+					echo "  dry run: would deregister ${#planned[@]} type(s), capped at ${MAX_DELETE} per region"
+				else
+					echo "  dry run: would deregister ${#planned[@]} type(s), no cap"
+				fi
 			else
 				echo "  dry run: would deregister ${#planned[@]} named type(s)"
 			fi

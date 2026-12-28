@@ -1,0 +1,78 @@
+name: 'Cleanup orphaned private resource types'
+
+run-name: >-
+  Cleanup private resource types (${{ github.event_name == 'schedule' && 'scheduled' || 'manual' }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      regions:
+        description: 'Comma-separated AWS regions to scan'
+        type: string
+        default: 'eu-west-1'
+        required: true
+      typeNames:
+        description: 'Comma-separated type names to deregister. Leave empty for age-based cleanup.'
+        type: string
+        default: ''
+        required: false
+      olderThanHours:
+        description: 'Age-based cleanup: only deregister types registered at least this many hours ago.'
+        type: string
+        default: '6'
+        required: false
+      dryRun:
+        description: 'List candidates without deleting. Choose false to deregister.'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+        default: 'true'
+        required: true
+      maxDelete:
+        description: 'Safety cap on deletions per region (0 = unlimited).'
+        type: number
+        default: 50
+        required: true
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+# A manual run and the scheduled run must not deregister the same types at once.
+concurrency:
+  group: cleanup-private-resource-types
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID_TEST_ENV }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY_TEST_ENV }}
+          aws-region: eu-west-1
+      - name: Deregister orphaned private resource types
+        shell: bash
+        env:
+          REGIONS: ${{ github.event.inputs.regions || 'eu-west-1' }}
+          TYPE_NAMES: ${{ github.event.inputs.typeNames || '' }}
+          OLDER_THAN_HOURS: ${{ github.event.inputs.olderThanHours || '6' }}
+          MAX_DELETE: ${{ github.event.inputs.maxDelete || 50 }}
+          # The scheduled run is the only one that deletes without a human in the loop.
+          DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || github.event.inputs.dryRun || 'true' }}
+        run: |
+          cd cfn-resources
+          args=(--region "$REGIONS" --older-than-hours "$OLDER_THAN_HOURS" --max-delete "$MAX_DELETE")
+          if [ "$DRY_RUN" = 'true' ]; then
+            args+=(--dry-run)
+          else
+            args+=(--no-dry-run)
+          fi
+          if [ -n "$TYPE_NAMES" ]; then
+            args+=(--type-names "$TYPE_NAMES")
+          fi
+          ./scripts/aws-cfn-orphaned-resource-type-cleaner.sh "${args[@]}"

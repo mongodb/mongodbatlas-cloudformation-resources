@@ -78,6 +78,30 @@ jobs:
         run: |
           cd cfn-resources/test/e2e/cluster
           go test -timeout 90m -v -run '^TestClusterCFN$' .
+      # A cancelled or timed-out run never reaches the test's t.Cleanup, so the
+      # private resource type would stay registered. This step runs anyway and
+      # deregisters it (CLOUDP-481814). The type name comes from the GITHUB_ENV
+      # write in publish_cfn_to_registry.sh.
+      - &e2e-deregister
+        name: Deregister E2E resource type
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          if [ -z "${E2E_REGISTERED_TYPE_NAME:-}" ]; then
+            echo "No private resource type was registered by this job."
+            exit 0
+          fi
+          if output="$(aws cloudformation deregister-type --type-name "${E2E_REGISTERED_TYPE_NAME}" \
+            --type RESOURCE --region eu-west-1 2>&1)"; then
+            echo "Deregistered ${E2E_REGISTERED_TYPE_NAME}."
+          elif printf '%s' "${output}" | grep -q TypeNotFound; then
+            echo "${E2E_REGISTERED_TYPE_NAME} is not registered. Either the test cleaned it up or registration had not finished;"
+            echo "the scheduled cleanup workflow will pick it up if it appears later."
+          else
+            echo "${output}"
+            echo "Could not deregister ${E2E_REGISTERED_TYPE_NAME}."
+            echo "The scheduled cleanup workflow will pick it up if it is still registered."
+          fi
 
   # Run idividual test in separate test group for parallel execution. 
   # Due to usage of t.Setenv() in test code t.Parallel() is not possible.
@@ -97,9 +121,10 @@ jobs:
         env: *e2e-test-env
         run: |
           cd cfn-resources/test/e2e/cluster
-          go test -timeout 90m -v -run '^TestClusterPauseCFN$' .    
-  
-  
+          go test -timeout 90m -v -run '^TestClusterPauseCFN$' .
+      - *e2e-deregister
+
+
   cluster-skip-wait:
     needs: change-detection
     if: ${{ needs.change-detection.outputs.cluster == 'true' }}
@@ -116,6 +141,7 @@ jobs:
         run: |
           cd cfn-resources/test/e2e/cluster
           go test -timeout 90m -v -run '^TestClusterSkipWaitForIdleCFN$' .
+      - *e2e-deregister
 
   flex-cluster:
     needs: change-detection
@@ -133,7 +159,8 @@ jobs:
         run: |
           cd cfn-resources/test/e2e/flex-cluster
           go test -timeout 60m -v flexcluster_test.go
-        
+      - *e2e-deregister
+
   project:
     needs: change-detection
     if: ${{ needs.change-detection.outputs.project == 'true' }}
@@ -150,6 +177,8 @@ jobs:
         run: |
           cd cfn-resources/test/e2e/project
           go test -timeout 60m -v project_test.go
+      - *e2e-deregister
+
   search-deployment:
     needs: change-detection
     if: ${{ needs.change-detection.outputs.search-deployment == 'true' }}
@@ -166,3 +195,4 @@ jobs:
         run: |
           cd cfn-resources/test/e2e/search-deployment
           go test -timeout 60m -v searchdeployment_test.go
+      - *e2e-deregister
